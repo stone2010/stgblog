@@ -352,38 +352,33 @@
       margin-top: 4px;
     }
 
-    /* 隐藏入口口令门 */
-    #xmasGate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;
-      background:radial-gradient(circle at 50% 30%,#1a2a4a 0%,#0b1026 70%);color:#f7e3bc;
-      font-family:"PingFang SC","Microsoft YaHei",sans-serif}
-    #xmasGate .g-card{width:min(90vw,360px);background:#f7e3bc;border:4px solid #4a2511;border-radius:10px;
-      box-shadow:inset 0 0 0 4px #b86b35,0 10px 0 rgba(0,0,0,.4);padding:22px;text-align:center;color:#3b1d0a}
-    #xmasGate .g-emoji{font-size:40px}
-    #xmasGate h1{font-size:1.25rem;margin:8px 0 4px}
-    #xmasGate p{font-size:.82rem;color:#6e4427;margin-bottom:16px}
-    #xmasGate input{width:100%;box-sizing:border-box;padding:11px;border:3px solid #4a2511;border-radius:6px;
-      font-size:16px;background:#fffdf7;color:#3b1d0a;outline:none;text-align:center;letter-spacing:.1em}
-    #xmasGate .g-btn{margin-top:10px;width:100%;padding:11px;background:#fbbf24;border:3px solid #4a2511;
-      border-radius:6px;box-shadow:0 4px 0 #92400e;font-size:.95rem;font-weight:800;color:#3b1d0a;cursor:pointer}
-    #xmasGate .g-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #92400e}
-    #xmasGate .g-err{color:#b91c1c;font-size:.78rem;min-height:18px;margin-top:8px}
+    /* ── 云端树归属卡 / 设置表单 ── */
+    .owner-card{position:fixed;top:calc(70px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+      z-index:9;width:min(92vw,420px);padding:9px 14px;text-align:center;transition:opacity .35s ease,transform .35s ease}
+    .owner-card.hidden-ui{opacity:0;transform:translateX(-50%) translateY(-10px)}
+    .oc-label{font-size:.68rem;color:var(--ink-muted);font-weight:700}
+    .oc-name{font-size:1.02rem;font-weight:800;color:var(--wood-dark);margin:2px 0}
+    .oc-owner{font-size:.72rem;color:var(--ink-muted)}
+    .oc-title{font-size:.78rem;color:var(--ink);margin-top:4px;font-style:italic;line-height:1.35}
+    .oc-link{margin-top:7px;background:#fff3d6;border:2px solid var(--wood-dark);border-radius:5px;
+      padding:5px 10px;font-size:.72rem;font-weight:800;color:var(--ink);cursor:pointer;
+      box-shadow:0 2px 0 rgba(0,0,0,.2)}
+    .oc-link:active{transform:translateY(1px)}
+    .fld-label{display:block;font-size:.76rem;font-weight:800;color:var(--wood-dark);margin:8px 0 3px}
+    .setup-themes{display:flex;gap:10px;margin:6px 0 10px;justify-content:center}
+    .setup-themes label{cursor:pointer;position:relative}
+    .setup-themes input{position:absolute;opacity:0;width:0;height:0}
+    .setup-themes .sw{display:inline-block;width:36px;height:26px;border-radius:5px;border:3px solid var(--wood-dark)}
+    .setup-themes input:checked+.sw{outline:2px solid #fff;transform:scale(1.08)}
+    .msg-del{background:none;border:none;color:#b91c1c;font-size:.7rem;font-weight:700;cursor:pointer;margin-left:6px}
+    .modal-desc .link-hint{color:#9a3412;font-weight:700;word-break:break-all}
 
   </style>
 </head>
 <body>
-
-<div id="xmasGate">
-  <div class="g-card">
-    <div class="g-emoji">🎄</div>
-    <h1>冬日星圣诞夜</h1>
-    <p>这是一封只属于你的邀请函 · 请输入口令</p>
-    <input id="gInput" type="password" inputmode="text" autocomplete="off" placeholder="输入口令" />
-    <div class="g-err" id="gErr"></div>
-    <button class="g-btn" id="gBtn">✨ 开启圣诞夜</button>
-  </div>
-</div>
-
   <canvas id="pixelCanvas"></canvas>
+  <div class="owner-card pixel-box" id="ownerCard"></div>
+
 
   <header class="header-banner pixel-box" id="headerBanner">
     <div class="banner-title" id="bannerTitle">冬日星圣诞夜</div>
@@ -424,33 +419,44 @@
     </div>
   </div>
 
+
+  <div class="modal-backdrop" id="setupModal" role="dialog" aria-modal="true">
+    <div class="modal-card pixel-box">
+      <h2 class="modal-title">🎄 认领你的圣诞树</h2>
+      <p class="modal-desc">填写信息，创建属于你的云端圣诞树。把专属链接发给朋友，他们无需账号也能匿名留言。</p>
+      <label class="fld-label">显示名称（树主人 · 默认与主站账号相同，可修改）</label>
+      <input type="text" class="px-input" id="setupName" maxlength="20" placeholder="例如：鹈鹕镇的旅人" />
+      <label class="fld-label">一句话祝福（可选）</label>
+      <input type="text" class="px-input" id="setupTitle" maxlength="60" placeholder="例如：愿你今冬有光" />
+      <label class="fld-label">选一个主题</label>
+      <div class="setup-themes">
+        <label><input type="radio" name="setupTheme" value="winterStar" checked /><span class="sw" style="background:linear-gradient(135deg,#1d3557,#fbbf24)"></span></label>
+        <label><input type="radio" name="setupTheme" value="hearth" /><span class="sw" style="background:linear-gradient(135deg,#3b1d2a,#fb923c)"></span></label>
+        <label><input type="radio" name="setupTheme" value="aurora" /><span class="sw" style="background:linear-gradient(135deg,#0f3d5e,#67e8f9)"></span></label>
+        <label><input type="radio" name="setupTheme" value="dawn" /><span class="sw" style="background:linear-gradient(135deg,#312e81,#fda4af)"></span></label>
+      </div>
+      <div class="modal-actions">
+        <button class="px-btn" id="setupCancel">稍后</button>
+        <button class="px-btn active" id="setupSubmit">✨ 创建我的圣诞树</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="welcomeModal" role="dialog" aria-modal="true">
+    <div class="modal-card pixel-box">
+      <h2 class="modal-title">🎄 冬日星圣诞夜</h2>
+      <p class="modal-desc">这是一处隐藏的圣诞角落。登录 STGBLOG 主站账号即可认领一棵属于自己的树；或用朋友分享的链接进入 TA 的树，匿名留下祝福。</p>
+      <label class="fld-label">输入好友账号，查看 TA 的圣诞树</label>
+      <input type="text" class="px-input" id="welcomeUser" maxlength="20" placeholder="好友的主站用户名" />
+      <div class="modal-actions">
+        <button class="px-btn" id="welcomeLogin">去主站登录</button>
+        <button class="px-btn active" id="welcomeVisitBtn">🔍 查看好友的树</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
-
-      // ── 隐藏入口口令门 ──
-      (function () {
-        var KEY = 'snow2024';
-        var gate = document.getElementById('xmasGate');
-        var input = document.getElementById('gInput');
-        var err = document.getElementById('gErr');
-        var btn = document.getElementById('gBtn');
-        function pass() {
-          try { sessionStorage.setItem('xmas_ok', '1'); } catch (e) {}
-          gate.style.display = 'none';
-        }
-        var urlKey = new URL(location.href).searchParams.get('k');
-        var unlocked = false;
-        try { unlocked = sessionStorage.getItem('xmas_ok') === '1'; } catch (e) {}
-        if (urlKey === KEY || unlocked) { pass(); return; }
-        function check() {
-          if (input.value.trim().toLowerCase() === KEY) pass();
-          else { err.textContent = '口令不对，再想想～'; input.value = ''; input.focus(); }
-        }
-        btn.addEventListener('click', check);
-        input.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(); });
-        input.focus();
-      })();
-
       const canvas = document.getElementById('pixelCanvas');
       const ctx = canvas.getContext('2d');
 
@@ -998,6 +1004,7 @@
           btn.classList.add('active');
           state.themeKey = btn.dataset.theme;
           buildTreeDecor();
+          if (window.__xmasOnThemeChange) window.__xmasOnThemeChange(btn.dataset.theme);
         });
       });
 
@@ -1026,6 +1033,8 @@
         immersiveBtn.classList.toggle('active', state.immersive);
         headerBanner.classList.toggle('hidden-ui', state.immersive);
         controlDock.classList.toggle('hidden-ui', state.immersive);
+        var oc = document.getElementById('ownerCard');
+        if (oc) oc.classList.toggle('hidden-ui', state.immersive);
       });
 
       // 8-bit Chiptune Music Box
@@ -1082,44 +1091,98 @@
         }
       });
 
-      // Guestbook / Wishes (shared localStorage-safe logic)
-      const STORAGE_KEY = 'pixel_xmas_wishes_v1';
-      const defaultWishes = [
-        { id: 'p1', author: '镇长刘易斯', text: '祝大家冬日星盛宴快乐，明年农作物大丰收！', time: '冬日 · 25日' },
-        { id: 'p2', author: '莉亚', text: '雪夜里木屋的壁炉真暖和，圣诞快乐 ✨', time: '冬日 · 25日' }
-      ];
+      let msgText = document.getElementById('msgText');
+      // ── 云端留言 / 账号归属（v17）──
+      const SB_URL = 'https://dbtdguasdbmlzpodfeht.supabase.co/rest/v1/rpc/';
+      const SB_KEY = 'sb_publishable_skyyIapm1MfIpT5R5NcleQ_-reVf604';
 
-      function loadWishes() {
+      function getToken() { try { return localStorage.getItem('stgblog_session') || ''; } catch (e) { return ''; } }
+      function getMe() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const arr = JSON.parse(raw);
-            if (Array.isArray(arr)) return arr;
-          }
-        } catch (err) {}
-        return defaultWishes.slice();
+          const u = JSON.parse(localStorage.getItem('stgblog_user') || 'null');
+          if (u && u.username && getToken()) return u;
+        } catch (e) {}
+        return null;
+      }
+      async function rpc(fn, params) {
+        const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
+        const token = getToken();
+        if (token) headers['x-stgblog-session'] = token;
+        let res, text = '';
+        try {
+          res = await fetch(SB_URL + fn, { method: 'POST', headers, body: JSON.stringify(params || {}) });
+          text = await res.text();
+        } catch (e) { throw new Error('网络错误，请检查网络后重试'); }
+        let data = null;
+        try { data = JSON.parse(text); } catch (e) {}
+        if (!res.ok) {
+          const m = (data && (data.message || data.hint)) || text || ('HTTP ' + res.status);
+          throw new Error(String(m).slice(0, 200));
+        }
+        return data;
+      }
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+      function fmtTime(iso) {
+        try {
+          const d = new Date(iso);
+          if (isNaN(d.getTime())) return '';
+          return (d.getMonth()+1) + '月' + d.getDate() + '日 ' +
+            String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+        } catch (e) { return ''; }
       }
 
-      function saveWishes(arr) {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
-        } catch (err) {}
-      }
+      const me = getMe();
+      let viewOwner = '';
+      let tree = null;
+      let wishes = [];
+      let isOwner = false;
 
-      let wishes = loadWishes();
+      const bannerTitle = document.getElementById('bannerTitle');
+      const bannerSub = document.getElementById('bannerSub');
+      const speechToast = document.getElementById('speechToast');
       const msgModal = document.getElementById('msgModal');
       const msgList = document.getElementById('msgList');
       const msgCount = document.getElementById('msgCount');
       const msgAuthor = document.getElementById('msgAuthor');
-      const msgText = document.getElementById('msgText');
-      const speechToast = document.getElementById('speechToast');
+      const setupModal = document.getElementById('setupModal');
+      const setupName = document.getElementById('setupName');
+      const setupTitle = document.getElementById('setupTitle');
+      const welcomeModal = document.getElementById('welcomeModal');
       let toastTimer = null;
 
-      function showToast(author, text) {
-        speechToast.textContent = `📜 ${author}：${text}`;
+      function toast(msg) {
+        speechToast.textContent = msg;
         speechToast.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => speechToast.classList.remove('show'), 4000);
+        toastTimer = setTimeout(function () { speechToast.classList.remove('show'); }, 4200);
+      }
+
+      function renderOwner() {
+        const card = document.getElementById('ownerCard');
+        if (!tree) { card.innerHTML = ''; return; }
+        const dn = tree.display_name || tree.owner;
+        bannerTitle.textContent = /圣诞树$/.test(dn) ? dn : (dn + ' 的圣诞树');
+        bannerSub.textContent = '点击树身挂上心愿星火';
+        card.innerHTML =
+          '<div class="oc-label">这棵圣诞树属于</div>' +
+          '<div class="oc-name">🎄 ' + esc(dn) + '</div>' +
+          '<div class="oc-owner">@' + esc(tree.owner) + (isOwner ? ' · 这是你的树' : '') + '</div>' +
+          (tree.title ? '<div class="oc-title">' + esc(tree.title) + '</div>' : '') +
+          '<button class="oc-link" id="copyLinkBtn">📋 复制专属链接</button>';
+        document.getElementById('copyLinkBtn').addEventListener('click', copyLink);
+      }
+
+      function copyLink() {
+        if (!tree) return;
+        const url = location.origin + location.pathname + '?u=' + encodeURIComponent(tree.owner);
+        try {
+          navigator.clipboard.writeText(url).then(() => toast('专属链接已复制，发给朋友吧～'))
+            .catch(() => window.prompt('复制这个链接：', url));
+        } catch (e) { window.prompt('复制这个链接：', url); }
       }
 
       function renderWishes() {
@@ -1129,87 +1192,160 @@
           const empty = document.createElement('div');
           empty.className = 'modal-desc';
           empty.style.textAlign = 'center';
-          empty.textContent = '信箱空空的，快来投递第一份圣诞祝福吧~';
+          empty.textContent = '还没有祝福，来做第一个留言的人吧～';
           msgList.appendChild(empty);
           return;
         }
         wishes.forEach((w) => {
           const item = document.createElement('div');
           item.className = 'msg-item';
-
           const meta = document.createElement('div');
           meta.className = 'msg-meta';
           const left = document.createElement('span');
           left.textContent = w.author;
-
           const right = document.createElement('span');
           const tSpan = document.createElement('span');
           tSpan.className = 'msg-time';
-          tSpan.textContent = w.time;
+          tSpan.textContent = fmtTime(w.created_at);
           right.appendChild(tSpan);
-
-          const del = document.createElement('button');
-          del.className = 'msg-del';
-          del.type = 'button';
-          del.textContent = '删除';
-          del.addEventListener('click', () => {
-            wishes = wishes.filter((x) => x.id !== w.id);
-            saveWishes(wishes);
-            renderWishes();
-          });
-          right.appendChild(del);
-
+          if (isOwner) {
+            const del = document.createElement('button');
+            del.className = 'msg-del';
+            del.type = 'button';
+            del.textContent = '删除';
+            del.addEventListener('click', () => deleteWish(w.id));
+            right.appendChild(del);
+          }
           meta.appendChild(left);
           meta.appendChild(right);
-
           const body = document.createElement('div');
           body.className = 'msg-body';
-          body.textContent = w.text;
-
+          body.textContent = w.content;
           item.appendChild(meta);
           item.appendChild(body);
           msgList.appendChild(item);
         });
       }
 
-      document.getElementById('msgBtn').addEventListener('click', () => {
-        renderWishes();
-        msgModal.classList.add('open');
-      });
-
-      document.getElementById('closeMsgBtn').addEventListener('click', () => {
-        msgModal.classList.remove('open');
-      });
-
-      msgModal.addEventListener('click', (e) => {
-        if (e.target === msgModal) msgModal.classList.remove('open');
-      });
-
-      document.getElementById('sendMsgBtn').addEventListener('click', () => {
-        const text = msgText.value.trim();
-        if (!text) {
-          msgText.focus();
-          return;
+      async function loadTree(owner) {
+        const r = await rpc('xmas_get_tree', { p_owner: owner });
+        if (!r || !r.ok) throw new Error('这棵圣诞树还不存在，换个账号名试试');
+        tree = r.tree;
+        wishes = r.wishes || [];
+        viewOwner = tree.owner;
+        const meNow = getMe();
+        isOwner = !!(meNow && meNow.username && meNow.username.toLowerCase() === String(tree.owner).toLowerCase());
+        if (tree.theme && THEMES[tree.theme]) {
+          state.themeKey = tree.theme;
+          buildTreeDecor();
+          document.querySelectorAll('.theme-chip').forEach((b) => b.classList.toggle('active', b.dataset.theme === tree.theme));
         }
-        const author = msgAuthor.value.trim() || '冬日旅人';
-        const now = new Date();
-        const hh = String(now.getHours()).padStart(2, '0');
-        const mm = String(now.getMinutes()).padStart(2, '0');
-        wishes.unshift({
-          id: 'pw_' + Date.now(),
-          author,
-          text,
-          time: `${now.getMonth() + 1}月${now.getDate()}日 ${hh}:${mm}`
-        });
-        saveWishes(wishes);
-        msgText.value = '';
+        renderOwner();
         renderWishes();
-        msgModal.classList.remove('open');
-        spawnPixelSparks(canvas.width * 0.5, canvas.height * 0.45);
-        showToast(author, text);
+      }
+
+      async function sendWish() {
+        const text = msgText.value.trim();
+        if (!text) { msgText.focus(); return; }
+        const author = document.getElementById('msgAuthor').value.trim() || '匿名旅人';
+        if (!tree) { toast('先进入一棵圣诞树'); return; }
+        try {
+          await rpc('xmas_add_wish', { p_owner: viewOwner, p_author: author, p_content: text });
+          msgText.value = '';
+          msgModal.classList.remove('open');
+          spawnPixelSparks(canvas.width * 0.5, canvas.height * 0.45);
+          toast('📜 ' + author + '：' + text);
+          await loadTree(viewOwner);
+        } catch (e) { toast('留言失败：' + e.message); }
+      }
+
+      async function deleteWish(id) {
+        try {
+          await rpc('xmas_delete_wish', { p_id: id });
+          toast('已删除该祝福');
+          await loadTree(viewOwner);
+        } catch (e) { toast('删除失败：' + e.message); }
+      }
+
+      function copyLink() {
+        if (!tree) return;
+        const url = location.origin + location.pathname + '?u=' + encodeURIComponent(tree.owner);
+        try {
+          navigator.clipboard.writeText(url).then(() => toast('专属链接已复制，发给朋友吧～'))
+            .catch(() => window.prompt('复制这个链接发给朋友：', url));
+        } catch (e) { window.prompt('复制这个链接发给朋友：', url); }
+      }
+
+      async function submitSetup() {
+        const name = setupName.value.trim();
+        const title = document.getElementById('setupTitle').value.trim();
+        const sel = document.querySelector('input[name="setupTheme"]:checked');
+        const theme = sel ? sel.value : 'winterStar';
+        if (!name) { setupName.focus(); toast('请填写显示名称'); return; }
+        try {
+          const r = await rpc('xmas_save_tree', { p_display_name: name, p_title: title, p_theme: theme });
+          if (!r || !r.ok) throw new Error('保存失败');
+          setupModal.classList.remove('open');
+          toast('🎄 ' + name + ' 的圣诞树已创建');
+          const own = getMe().username;
+          history.replaceState(null, '', location.pathname + '?u=' + encodeURIComponent(own));
+          await loadTree(own);
+        } catch (e) { toast('创建失败：' + e.message); }
+      }
+
+      // 弹窗与按钮事件
+      const setupModalEl = document.getElementById('setupModal');
+      const welcomeModalEl = document.getElementById('welcomeModal');
+      const msgModalEl = document.getElementById('msgModal');
+      document.getElementById('msgBtn').addEventListener('click', () => {
+        if (!tree) { toast('先进入一棵圣诞树'); return; }
+        renderWishes();
+        msgModalEl.classList.add('open');
+      });
+      document.getElementById('closeMsgBtn').addEventListener('click', () => msgModalEl.classList.remove('open'));
+      msgModalEl.addEventListener('click', (e) => { if (e.target === msgModalEl) msgModalEl.classList.remove('open'); });
+      document.getElementById('sendMsgBtn').addEventListener('click', sendWish);
+      document.getElementById('setupCancel').addEventListener('click', () => setupModalEl.classList.remove('open'));
+      document.getElementById('setupSubmit').addEventListener('click', submitSetup);
+      document.getElementById('welcomeLogin').addEventListener('click', () => { location.href = '/stgblog/'; });
+      document.getElementById('welcomeVisitBtn').addEventListener('click', () => {
+        const v = document.getElementById('welcomeUser').value.trim();
+        if (!v) { document.getElementById('welcomeUser').focus(); return; }
+        welcomeModalEl.classList.remove('open');
+        history.replaceState(null, '', location.pathname + '?u=' + encodeURIComponent(v));
+        loadTree(v).catch((e) => toast(e.message));
       });
 
-      renderWishes();
+      window.__xmasOnThemeChange = function (k) {
+        if (!isOwner || !tree) return;
+        rpc('xmas_save_tree', { p_display_name: tree.display_name, p_title: tree.title, p_theme: k })
+          .then(() => toast('主题已保存')).catch((e) => toast('主题保存失败：' + e.message));
+      };
+
+      (async function init() {
+        try {
+          const params = new URLSearchParams(location.search);
+          const u = (params.get('u') || '').trim();
+          if (u) { await loadTree(u); return; }
+          const meNow = getMe();
+          if (meNow) {
+            try {
+              const r = await rpc('xmas_my_tree', {});
+              if (r && r.ok && r.has_tree) {
+                const own = r.owner;
+                history.replaceState(null, '', location.pathname + '?u=' + encodeURIComponent(own));
+                await loadTree(own);
+                return;
+              }
+            } catch (e) {}
+            setupName.value = meNow.username || '';
+            setupModalEl.classList.add('open');
+            return;
+          }
+          welcomeModalEl.classList.add('open');
+        } catch (e) { toast('初始化失败：' + e.message); }
+      })();
+
       window.addEventListener('resize', initPixelGrid);
       initPixelGrid();
       requestAnimationFrame(render);
