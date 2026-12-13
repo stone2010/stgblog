@@ -372,6 +372,13 @@
     .setup-themes input:checked+.sw{outline:2px solid #fff;transform:scale(1.08)}
     .msg-del{background:none;border:none;color:#b91c1c;font-size:.7rem;font-weight:700;cursor:pointer;margin-left:6px}
     .modal-desc .link-hint{color:#9a3412;font-weight:700;word-break:break-all}
+    /* ── 入口分层选择 ── */
+    .entry-choice{display:flex;flex-direction:column;gap:10px;margin:14px 0 4px}
+    .entry-choice button{width:100%;text-align:left;padding:13px 14px;min-height:auto;
+      display:flex;flex-direction:column;gap:4px;font-size:.92rem;white-space:normal}
+    .entry-choice .ec-title{font-weight:800;font-size:1rem}
+    .entry-choice .ec-sub{font-weight:600;font-size:.72rem;color:var(--ink-muted);line-height:1.4;white-space:normal}
+    .token-box{margin-top:12px;padding-top:10px;border-top:2px dashed var(--wood-mid)}
 
   </style>
 </head>
@@ -442,15 +449,64 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="welcomeModal" role="dialog" aria-modal="true">
+  <!-- 第一层：进入时的二选一 -->
+  <div class="modal-backdrop" id="entryModal" role="dialog" aria-modal="true">
     <div class="modal-card pixel-box">
       <h2 class="modal-title">🎄 冬日星圣诞夜</h2>
-      <p class="modal-desc">这是一处隐藏的圣诞角落。登录 STGBLOG 主站账号即可认领一棵属于自己的树；或用朋友分享的链接进入 TA 的树，匿名留下祝福。</p>
-      <label class="fld-label">输入好友账号，查看 TA 的圣诞树</label>
+      <p class="modal-desc">这是一处隐藏的圣诞角落，你想做点什么？</p>
+      <div class="entry-choice">
+        <button class="px-btn active" id="entryVisitBtn">
+          <span class="ec-title">🔍 访问某人的圣诞树</span>
+          <span class="ec-sub">用好友的主站账号，进入 TA 的树匿名留下祝福</span>
+        </button>
+        <button class="px-btn" id="entryCreateBtn">
+          <span class="ec-title">✨ 创建我自己的圣诞树</span>
+          <span class="ec-sub">认领一棵属于自己的树，把专属链接发给朋友</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 第二层 A：访问某人的树 -->
+  <div class="modal-backdrop" id="welcomeModal" role="dialog" aria-modal="true">
+    <div class="modal-card pixel-box">
+      <h2 class="modal-title">🔍 访问某人的圣诞树</h2>
+      <p class="modal-desc">输入好友的主站账号，进入 TA 的圣诞树匿名留下祝福。</p>
+      <label class="fld-label">好友账号</label>
       <input type="text" class="px-input" id="welcomeUser" maxlength="20" placeholder="好友的主站用户名" />
       <div class="modal-actions">
-        <button class="px-btn" id="welcomeLogin">去主站登录</button>
+        <button class="px-btn" id="welcomeBack">返回</button>
         <button class="px-btn active" id="welcomeVisitBtn">🔍 查看好友的树</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 第二层 B：创建自己的树——无登录态时选择凭据方式 -->
+  <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true">
+    <div class="modal-card pixel-box">
+      <h2 class="modal-title">✨ 认领你的圣诞树</h2>
+      <p class="modal-desc">创建圣诞树需要绑定主站身份。当前未检测到登录态，请选择一种方式继续。</p>
+      <div class="entry-choice">
+        <button class="px-btn active" id="authLoginBtn">
+          <span class="ec-title">🔑 去主站登录</span>
+          <span class="ec-sub">跳转到 STGBLOG 主站登录后，回来即可认领</span>
+        </button>
+        <button class="px-btn" id="authTokenBtn">
+          <span class="ec-title">🎟️ 用 Token 凭据</span>
+          <span class="ec-sub">已在别处登录？粘贴主站会话 Token 验证身份</span>
+        </button>
+      </div>
+      <div id="tokenBox" class="token-box" style="display:none">
+        <label class="fld-label">主站会话 Token（session token）</label>
+        <input type="text" class="px-input" id="tokenInput" placeholder="粘贴 stgblog_session 的值" autocomplete="off" />
+        <p class="modal-desc" style="margin:2px 0 8px">Token 可在已登录主站的浏览器控制台输入 <b>localStorage.getItem('stgblog_session')</b> 获取。</p>
+        <div class="modal-actions">
+          <button class="px-btn" id="tokenCancelBtn">返回</button>
+          <button class="px-btn active" id="tokenVerifyBtn">验证并继续</button>
+        </div>
+      </div>
+      <div class="modal-actions" id="authBackRow" style="margin-top:10px">
+        <button class="px-btn" id="authBackBtn">返回上一步</button>
       </div>
     </div>
   </div>
@@ -1104,9 +1160,27 @@
         } catch (e) {}
         return null;
       }
-      async function rpc(fn, params) {
+      // 用用户粘贴的 Token 向服务端验证身份，成功后写入本地登录态。
+      // auth_identity() 会依据 x-stgblog-session 头解析出用户名；无 token 时返回 no_session。
+      async function loginWithToken(rawToken) {
+        const token = String(rawToken || '').trim();
+        if (!token) throw new Error('请先粘贴 Token');
+        const r = await rpc('auth_identity', {}, token);
+        if (!r || !r.ok || !r.username) throw new Error('Token 无效或已失效，请重新获取');
+        try {
+          localStorage.setItem('stgblog_session', token);
+          localStorage.setItem('stgblog_user', JSON.stringify({
+            username: r.username,
+            user_no: r.user_no,
+            hash_id: r.hash_id || '',
+            is_admin: !!r.is_admin
+          }));
+        } catch (e) { throw new Error('登录态写入失败，请检查浏览器存储设置'); }
+        return r.username;
+      }
+      async function rpc(fn, params, overrideToken) {
         const headers = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
-        const token = getToken();
+        const token = (overrideToken !== undefined && overrideToken !== null) ? overrideToken : getToken();
         if (token) headers['x-stgblog-session'] = token;
         let res, text = '';
         try {
@@ -1152,6 +1226,10 @@
       const setupName = document.getElementById('setupName');
       const setupTitle = document.getElementById('setupTitle');
       const welcomeModal = document.getElementById('welcomeModal');
+      const entryModal = document.getElementById('entryModal');
+      const authModal = document.getElementById('authModal');
+      const tokenBox = document.getElementById('tokenBox');
+      const authBackRow = document.getElementById('authBackRow');
       let toastTimer = null;
 
       function toast(msg) {
@@ -1296,6 +1374,8 @@
       // 弹窗与按钮事件
       const setupModalEl = document.getElementById('setupModal');
       const welcomeModalEl = document.getElementById('welcomeModal');
+      const entryModalEl = document.getElementById('entryModal');
+      const authModalEl = document.getElementById('authModal');
       const msgModalEl = document.getElementById('msgModal');
       document.getElementById('msgBtn').addEventListener('click', () => {
         if (!tree) { toast('先进入一棵圣诞树'); return; }
@@ -1307,7 +1387,22 @@
       document.getElementById('sendMsgBtn').addEventListener('click', sendWish);
       document.getElementById('setupCancel').addEventListener('click', () => setupModalEl.classList.remove('open'));
       document.getElementById('setupSubmit').addEventListener('click', submitSetup);
-      document.getElementById('welcomeLogin').addEventListener('click', () => { location.href = '/stgblog/'; });
+
+      // 入口第一层：访问 / 创建
+      document.getElementById('entryVisitBtn').addEventListener('click', () => {
+        entryModalEl.classList.remove('open');
+        welcomeModalEl.classList.add('open');
+      });
+      document.getElementById('entryCreateBtn').addEventListener('click', () => {
+        entryModalEl.classList.remove('open');
+        proceedToCreate();
+      });
+
+      // 访问某人的树
+      document.getElementById('welcomeBack').addEventListener('click', () => {
+        welcomeModalEl.classList.remove('open');
+        entryModalEl.classList.add('open');
+      });
       document.getElementById('welcomeVisitBtn').addEventListener('click', () => {
         const v = document.getElementById('welcomeUser').value.trim();
         if (!v) { document.getElementById('welcomeUser').focus(); return; }
@@ -1315,6 +1410,50 @@
         history.replaceState(null, '', location.pathname + '?u=' + encodeURIComponent(v));
         loadTree(v).catch((e) => toast(e.message));
       });
+
+      // 创建自己的树：无登录态时的凭据选择
+      document.getElementById('authBackBtn').addEventListener('click', () => {
+        authModalEl.classList.remove('open');
+        entryModalEl.classList.add('open');
+      });
+      document.getElementById('authLoginBtn').addEventListener('click', () => { location.href = '/stgblog/'; });
+      document.getElementById('authTokenBtn').addEventListener('click', () => {
+        tokenBox.style.display = 'block';
+        authBackRow.style.display = 'none';
+        document.getElementById('tokenInput').focus();
+      });
+      document.getElementById('tokenCancelBtn').addEventListener('click', () => {
+        tokenBox.style.display = 'none';
+        authBackRow.style.display = 'flex';
+      });
+      document.getElementById('tokenVerifyBtn').addEventListener('click', async () => {
+        const btn = document.getElementById('tokenVerifyBtn');
+        btn.disabled = true;
+        try {
+          const name = await loginWithToken(document.getElementById('tokenInput').value);
+          authModalEl.classList.remove('open');
+          toast('🎟️ 已用 Token 登录：' + name);
+          await proceedToCreate();
+        } catch (e) { toast('验证失败：' + e.message); }
+        finally { btn.disabled = false; }
+      });
+
+      // 「创建自己的树」分流：有登录态直接认领，无登录态弹凭据选择
+      async function proceedToCreate() {
+        const meNow = getMe();
+        if (!meNow) { authModalEl.classList.add('open'); return; }
+        try {
+          const r = await rpc('xmas_my_tree', {});
+          if (r && r.ok && r.has_tree) {
+            const own = r.owner;
+            history.replaceState(null, '', location.pathname + '?u=' + encodeURIComponent(own));
+            await loadTree(own);
+            return;
+          }
+        } catch (e) {}
+        setupName.value = meNow.username || '';
+        setupModalEl.classList.add('open');
+      }
 
       window.__xmasOnThemeChange = function (k) {
         if (!isOwner || !tree) return;
@@ -1326,23 +1465,10 @@
         try {
           const params = new URLSearchParams(location.search);
           const u = (params.get('u') || '').trim();
-          if (u) { await loadTree(u); return; }
-          const meNow = getMe();
-          if (meNow) {
-            try {
-              const r = await rpc('xmas_my_tree', {});
-              if (r && r.ok && r.has_tree) {
-                const own = r.owner;
-                history.replaceState(null, '', location.pathname + '?u=' + encodeURIComponent(own));
-                await loadTree(own);
-                return;
-              }
-            } catch (e) {}
-            setupName.value = meNow.username || '';
-            setupModalEl.classList.add('open');
-            return;
-          }
-          welcomeModalEl.classList.add('open');
+          // 分享链接直达某人的树（访客无需选择，直接展示）
+          if (u) { await loadTree(u).catch((e) => { toast(e.message); entryModalEl.classList.add('open'); }); return; }
+          // 无参数：第一层二选一——访问某人的树 / 创建我自己的树
+          entryModalEl.classList.add('open');
         } catch (e) { toast('初始化失败：' + e.message); }
       })();
 
