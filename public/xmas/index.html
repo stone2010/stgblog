@@ -200,12 +200,37 @@
     }
 
     .msg-badge {
-      background: #b91c1c;
-      color: #fffbeb;
-      border-radius: 4px;
-      padding: 1px 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      background: linear-gradient(180deg, #fde68a, #f59e0b);
+      color: #7c2d12;
+      border: 1.5px solid #92400e;
+      border-radius: 999px;
       font-size: 0.68rem;
-      font-weight: 800;
+      font-weight: 900;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 1px 0 rgba(0, 0, 0, 0.25);
+    }
+
+    /* ── 留言入口按钮：许愿木牌 ── */
+    .msg-launch {
+      background: linear-gradient(180deg, #fff6df, #f6dfae);
+      border-color: #78350f;
+      box-shadow: inset 0 2px 0 #fffdf5, inset 0 -2px 0 #d9a441, 0 2px 0 rgba(0, 0, 0, 0.25);
+      padding: 6px 12px;
+      min-height: 36px;
+      color: #6b2f0b;
+      position: relative;
+    }
+    .msg-launch::before {
+      content: "";
+      position: absolute;
+      inset: 2px 2px auto 2px;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.7);
     }
 
     /* Speech Bubble Toast */
@@ -275,57 +300,236 @@
       line-height: 1.4;
     }
 
+    /* ── 许愿信箱弹窗 ── */
+    .wish-modal-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 4px;
+      padding-bottom: 9px;
+      border-bottom: 2px dashed var(--wood-light);
+    }
+    .wish-modal-badge {
+      flex: 0 0 auto;
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      font-size: 1.6rem;
+      background: radial-gradient(circle at 35% 30%, #fff8e7, #f6dfae);
+      border: 2px solid var(--wood-mid);
+      border-radius: 10px;
+      box-shadow: inset 0 0 0 2px #fffdf5, 0 2px 0 rgba(0, 0, 0, 0.2);
+    }
+    .wish-modal-head .modal-title { margin: 0 0 1px; }
+    .wish-modal-head .modal-desc { margin: 0; }
+    .wish-modal-count {
+      margin-left: auto;
+      flex: 0 0 auto;
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: #92400e;
+      background: #fde68a;
+      border: 1.5px solid #b45309;
+      border-radius: 999px;
+      padding: 3px 9px;
+      white-space: nowrap;
+    }
+
     .msg-list {
       flex: 1;
       overflow-y: auto;
-      max-height: 36dvh;
+      max-height: 38dvh;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
       margin-bottom: 12px;
-      padding-right: 4px;
+      padding: 2px 5px 2px 2px;
       -webkit-overflow-scrolling: touch;
     }
 
+    /* 心愿卡：像挂在树上的小信笺 */
     .msg-item {
-      background: #fff7e6;
+      position: relative;
+      background: linear-gradient(180deg, #fffbf0, #fff4dc);
       border: 2px solid var(--wood-mid);
-      border-radius: 5px;
-      padding: 8px 10px;
+      border-radius: 7px;
+      padding: 9px 11px 10px 13px;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55), 0 2px 0 rgba(0, 0, 0, 0.14);
     }
-
+    .msg-item::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      bottom: 8px;
+      width: 4px;
+      border-radius: 0 3px 3px 0;
+      background: linear-gradient(180deg, #fcd34d, #b45309);
+    }
     .msg-meta {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      gap: 7px;
       font-size: 0.75rem;
       font-weight: 800;
       color: #9a3412;
-      margin-bottom: 3px;
+      margin-bottom: 5px;
     }
-
+    .msg-avatar {
+      flex: 0 0 auto;
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, #fde68a, #f59e0b);
+      border: 1.5px solid #92400e;
+      border-radius: 50%;
+      font-size: 0.72rem;
+      font-weight: 900;
+      color: #7c2d12;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    }
+    .msg-author { flex: 0 0 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .msg-meta-right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
     .msg-time {
       font-weight: 600;
       color: var(--ink-muted);
-      font-size: 0.7rem;
+      font-size: 0.66rem;
+      white-space: nowrap;
     }
-
     .msg-del {
-      background: none;
-      border: none;
+      background: #fff1f0;
+      border: 1.5px solid #fca5a5;
       color: #b91c1c;
-      font-size: 0.72rem;
-      font-weight: 700;
+      font-size: 0.66rem;
+      font-weight: 800;
       cursor: pointer;
-      margin-left: 8px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      white-space: nowrap;
     }
-
+    .msg-del:active { transform: translateY(1px); }
     .msg-body {
       font-size: 0.86rem;
       color: var(--ink);
-      line-height: 1.42;
+      line-height: 1.5;
       word-break: break-word;
+      padding-left: 2px;
     }
+
+    /* 空状态 */
+    .msg-empty {
+      text-align: center;
+      padding: 18px 8px;
+      color: var(--ink-muted);
+      font-size: 0.82rem;
+      line-height: 1.6;
+    }
+    .msg-empty .me-icon { display: block; font-size: 1.8rem; margin-bottom: 4px; opacity: 0.8; }
+
+    /* 圣诞封存卡：主人专属，12/25 揭晓 */
+    .seal-card {
+      text-align: center;
+      padding: 22px 14px 18px;
+      margin-bottom: 12px;
+      border: 2px dashed var(--wood-light);
+      border-radius: 9px;
+      background: radial-gradient(circle at 50% 22%, #fff9ea, #f7e3bc);
+    }
+    .seal-lock {
+      width: 66px;
+      height: 66px;
+      margin: 0 auto 10px;
+      display: grid;
+      place-items: center;
+      font-size: 2rem;
+      background: radial-gradient(circle at 35% 30%, #fffdf5, #f6dfae);
+      border: 3px solid var(--wood-mid);
+      border-radius: 14px;
+      box-shadow: inset 0 0 0 3px #fffdf5, 0 3px 0 rgba(0, 0, 0, 0.2);
+      animation: seal-float 2.6s ease-in-out infinite;
+    }
+    @keyframes seal-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    .seal-title { font-size: 0.98rem; font-weight: 900; color: #7c2d12; margin-bottom: 6px; }
+    .seal-desc { font-size: 0.8rem; color: var(--ink-muted); line-height: 1.6; }
+    .seal-date {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 4px 12px;
+      background: #7c2d12;
+      color: #fff8e7;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+    /* 信箱封存态（弹窗内大卡片） */
+    .wish-seal-card {
+      text-align: center;
+      padding: 20px 14px 16px;
+      margin: 4px 0 2px;
+      border: 2px dashed var(--wood-light);
+      border-radius: 9px;
+      background: radial-gradient(circle at 50% 20%, #fff9ea, #f7e3bc);
+    }
+    .wish-seal-gift {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 10px;
+      display: grid;
+      place-items: center;
+      font-size: 2rem;
+      background: radial-gradient(circle at 35% 30%, #fffdf5, #f6dfae);
+      border: 3px solid var(--wood-mid);
+      border-radius: 14px;
+      box-shadow: inset 0 0 0 3px #fffdf5, 0 3px 0 rgba(0, 0, 0, 0.2);
+      animation: seal-float 2.6s ease-in-out infinite;
+    }
+    .wish-seal-title { font-size: 1rem; font-weight: 900; color: #7c2d12; margin-bottom: 7px; }
+    .wish-seal-desc { font-size: 0.8rem; color: var(--ink-muted); line-height: 1.65; }
+    .wish-seal-desc b { color: #9a3412; }
+    .wish-seal-hint {
+      margin-top: 12px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #92400e;
+      letter-spacing: 0.5px;
+    }
+
+    /* 投递区 */
+    .wish-compose-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--wood-dark);
+      margin: 2px 0 7px;
+    }
+    .wish-compose-label::before,
+    .wish-compose-label::after {
+      content: "";
+      flex: 1;
+      height: 1.5px;
+      background: var(--wood-light);
+    }
+    .wish-compose-label span { white-space: nowrap; }
+    .wish-field-row { display: flex; align-items: center; gap: 7px; }
+    .wish-field-row .px-input { margin-bottom: 8px; }
+    .wish-counter {
+      flex: 0 0 auto;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-bottom: 8px;
+      min-width: 42px;
+      text-align: right;
+    }
+    .wish-counter.warn { color: #b91c1c; }
+    .wish-compose-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .wish-char-hint { font-size: 0.7rem; font-weight: 700; color: var(--ink-muted); }
+    .wish-char-hint.warn { color: #b91c1c; }
 
     .px-input {
       width: 100%;
@@ -370,7 +574,6 @@
     .setup-themes input{position:absolute;opacity:0;width:0;height:0}
     .setup-themes .sw{display:inline-block;width:36px;height:26px;border-radius:5px;border:3px solid var(--wood-dark)}
     .setup-themes input:checked+.sw{outline:2px solid #fff;transform:scale(1.08)}
-    .msg-del{background:none;border:none;color:#b91c1c;font-size:.7rem;font-weight:700;cursor:pointer;margin-left:6px}
     .modal-desc .link-hint{color:#9a3412;font-weight:700;word-break:break-all}
     /* ── 入口分层选择 ── */
     .entry-choice{display:flex;flex-direction:column;gap:10px;margin:14px 0 4px}
@@ -415,20 +618,45 @@
 
       <button class="px-btn active" id="lightBtn">💡 闪烁</button>
       <button class="px-btn active" id="snowBtn">❄️ 飘雪</button>
-      <button class="px-btn" id="msgBtn">📜 留言 <span class="msg-badge" id="msgCount">0</span></button>
+      <button class="px-btn msg-launch" id="msgBtn">✉️ 心愿留言 <span class="msg-badge" id="msgCount">0</span></button>
     </div>
   </nav>
 
   <div class="modal-backdrop" id="msgModal" role="dialog" aria-modal="true" aria-labelledby="msgModalTitle">
     <div class="modal-card pixel-box">
-      <h2 class="modal-title" id="msgModalTitle">冬日星许愿信箱</h2>
-      <p class="modal-desc">写下你的圣诞祝福，挂在像素圣诞树旁。</p>
-      <div class="msg-list" id="msgList"></div>
-      <input type="text" class="px-input" id="msgAuthor" maxlength="14" placeholder="你的名字（例如：鹈鹕镇旅人）" />
-      <textarea class="px-input px-textarea" id="msgText" maxlength="120" placeholder="写下圣诞愿望或留言..."></textarea>
-      <div class="modal-actions">
-        <button class="px-btn" id="closeMsgBtn">关闭</button>
-        <button class="px-btn active" id="sendMsgBtn">✨ 投递祝福</button>
+      <div class="wish-modal-head">
+        <div class="wish-modal-badge">💌</div>
+        <div>
+          <h2 class="modal-title" id="msgModalTitle">冬日星许愿信箱</h2>
+          <p class="modal-desc" id="msgModalDesc">写下你的圣诞祝福，挂在像素圣诞树旁。</p>
+        </div>
+        <span class="wish-modal-count" id="wishCountPill">0 份祝福</span>
+      </div>
+      <div id="wishSealed" style="display:none">
+        <div class="wish-seal-card">
+          <div class="wish-seal-gift">🎁</div>
+          <div class="wish-seal-title">圣诞祝福 · 封存中</div>
+          <div class="wish-seal-desc" id="wishSealDesc">朋友们的祝福已经悄悄挂上树梢，<br />要等到 <b>12 月 25 日</b> 圣诞节当天，树主人才会揭晓。</div>
+          <div class="wish-seal-hint">🎄 Merry Christmas · 敬请期待 🎄</div>
+        </div>
+      </div>
+      <div id="wishNormal">
+        <div class="msg-list" id="msgList"></div>
+        <div class="wish-compose">
+          <div class="wish-compose-label">✍️ 写下你的祝福</div>
+          <input type="text" class="px-input" id="msgAuthor" maxlength="14" placeholder="你的名字（例如：鹈鹕镇旅人）" />
+          <textarea class="px-input px-textarea" id="msgText" maxlength="120" placeholder="写下圣诞愿望或留言..."></textarea>
+          <div class="wish-compose-row">
+            <span class="wish-char-hint" id="wishCharHint">0 / 120</span>
+            <div class="modal-actions" style="margin-top:0">
+              <button class="px-btn" id="closeMsgBtn">关闭</button>
+              <button class="px-btn active" id="sendMsgBtn">✨ 投递祝福</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions" id="sealedCloseRow" style="display:none;justify-content:center">
+        <button class="px-btn" id="closeMsgBtnSealed">关闭</button>
       </div>
     </div>
   </div>
@@ -3536,6 +3764,8 @@ var qrcode = function() {
       let tree = null;
       let wishes = [];
       let isOwner = false;
+      let backendSealed = false;   // 后端判定：请求者=树主人且未到揭晓时刻
+      let wishCount = 0;           // 祝福总数（封存期也可见数量）
 
       const bannerTitle = document.getElementById('bannerTitle');
       const bannerSub = document.getElementById('bannerSub');
@@ -3544,6 +3774,25 @@ var qrcode = function() {
       const msgList = document.getElementById('msgList');
       const msgCount = document.getElementById('msgCount');
       const msgAuthor = document.getElementById('msgAuthor');
+      const wishNormal = document.getElementById('wishNormal');
+      const wishSealed = document.getElementById('wishSealed');
+      const wishCountPill = document.getElementById('wishCountPill');
+      const wishCharHint = document.getElementById('wishCharHint');
+
+      // 圣诞揭晓时刻：北京时间 12 月 25 日 00:00。之前对树主人封存留言。
+      function isXmasRevealed() {
+        const bj = new Date(Date.now() + 8 * 3600 * 1000);
+        return (bj.getUTCMonth() + 1) === 12 && bj.getUTCDate() >= 25;
+      }
+      // 只有 12 月才是封存季（非 12 月一律可见，避免跨年后主人整年看不到）
+      function inXmasSeason() {
+        const bj = new Date(Date.now() + 8 * 3600 * 1000);
+        return (bj.getUTCMonth() + 1) === 12;
+      }
+      // 当前访客是否处于"被封存"状态：是树主人 + 圣诞季 + 未到揭晓时刻
+      function isWishSealed() {
+        return isOwner && inXmasSeason() && !isXmasRevealed();
+      }
       const setupModal = document.getElementById('setupModal');
       const setupName = document.getElementById('setupName');
       const setupTitle = document.getElementById('setupTitle');
@@ -3590,13 +3839,31 @@ var qrcode = function() {
       }
 
       function renderWishes() {
-        msgCount.textContent = String(wishes.length);
+        const count = (typeof wishCount === 'number') ? wishCount : wishes.length;
+        msgCount.textContent = String(count);
+        wishCountPill.textContent = count + ' 份祝福';
+
+        // 封存态：树主人在圣诞节揭晓前看不到内容
+        const sealed = backendSealed || isWishSealed();
+        if (sealed) {
+          wishNormal.style.display = 'none';
+          wishSealed.style.display = '';
+          document.getElementById('sealedCloseRow').style.display = 'flex';
+          document.getElementById('wishSealDesc').innerHTML =
+            '朋友们的祝福已经悄悄挂上树梢，<br />要等到 <b>12 月 25 日</b> 圣诞节当天，<br />树主人才能揭晓看到哦。' +
+            (count > 0 ? '<br />目前已有 <b>' + count + '</b> 份祝福在等你～' : '');
+          return;
+        }
+        wishSealed.style.display = 'none';
+        wishNormal.style.display = '';
+        document.getElementById('sealedCloseRow').style.display = 'none';
+
         msgList.innerHTML = '';
         if (!wishes.length) {
           const empty = document.createElement('div');
-          empty.className = 'modal-desc';
-          empty.style.textAlign = 'center';
-          empty.textContent = '还没有祝福，来做第一个留言的人吧～';
+          empty.className = 'msg-empty';
+          empty.innerHTML = '<div style="font-size:1.8rem;margin-bottom:6px">🌱</div>' +
+            '还没有祝福，来做第一个留言的人吧～';
           msgList.appendChild(empty);
           return;
         }
@@ -3605,9 +3872,14 @@ var qrcode = function() {
           item.className = 'msg-item';
           const meta = document.createElement('div');
           meta.className = 'msg-meta';
-          const left = document.createElement('span');
-          left.textContent = w.author;
+          const avatar = document.createElement('span');
+          avatar.className = 'msg-avatar';
+          avatar.textContent = (w.author || '?').charAt(0);
+          const author = document.createElement('span');
+          author.className = 'msg-author';
+          author.textContent = w.author;
           const right = document.createElement('span');
+          right.className = 'msg-meta-right';
           const tSpan = document.createElement('span');
           tSpan.className = 'msg-time';
           tSpan.textContent = fmtTime(w.created_at);
@@ -3620,7 +3892,8 @@ var qrcode = function() {
             del.addEventListener('click', () => deleteWish(w.id));
             right.appendChild(del);
           }
-          meta.appendChild(left);
+          meta.appendChild(avatar);
+          meta.appendChild(author);
           meta.appendChild(right);
           const body = document.createElement('div');
           body.className = 'msg-body';
@@ -3636,6 +3909,8 @@ var qrcode = function() {
         if (!r || !r.ok) throw new Error('这棵圣诞树还不存在，换个账号名试试');
         tree = r.tree;
         wishes = r.wishes || [];
+        backendSealed = !!r.sealed;
+        wishCount = (typeof r.wish_count === 'number') ? r.wish_count : wishes.length;
         viewOwner = tree.owner;
         const meNow = getMe();
         isOwner = !!(meNow && meNow.username && meNow.username.toLowerCase() === String(tree.owner).toLowerCase());
@@ -3649,6 +3924,7 @@ var qrcode = function() {
       }
 
       async function sendWish() {
+        if (isWishSealed()) { toast('这是主人自己的树，祝福要留到圣诞节揭晓哦～'); return; }
         const text = msgText.value.trim();
         if (!text) { msgText.focus(); return; }
         const author = document.getElementById('msgAuthor').value.trim() || '匿名旅人';
@@ -3656,11 +3932,19 @@ var qrcode = function() {
         try {
           await rpc('xmas_add_wish', { p_owner: viewOwner, p_author: author, p_content: text });
           msgText.value = '';
+          updateCharHint();
           msgModal.classList.remove('open');
           spawnPixelSparks(canvas.width * 0.5, canvas.height * 0.45);
-          toast('📜 ' + author + '：' + text);
+          toast('✉️ ' + author + '：' + text);
           await loadTree(viewOwner);
         } catch (e) { toast('留言失败：' + e.message); }
+      }
+
+      function updateCharHint() {
+        if (!wishCharHint) return;
+        const n = (msgText.value || '').length;
+        wishCharHint.textContent = n + ' / 120';
+        wishCharHint.classList.toggle('warn', n >= 100);
       }
 
       async function deleteWish(id) {
@@ -3830,8 +4114,11 @@ var qrcode = function() {
         msgModalEl.classList.add('open');
       });
       document.getElementById('closeMsgBtn').addEventListener('click', () => msgModalEl.classList.remove('open'));
+      document.getElementById('closeMsgBtnSealed').addEventListener('click', () => msgModalEl.classList.remove('open'));
       msgModalEl.addEventListener('click', (e) => { if (e.target === msgModalEl) msgModalEl.classList.remove('open'); });
       document.getElementById('sendMsgBtn').addEventListener('click', sendWish);
+      msgText.addEventListener('input', updateCharHint);
+      updateCharHint();
       const posterModalEl = document.getElementById('posterModal');
       document.getElementById('posterCloseBtn').addEventListener('click', () => posterModalEl.classList.remove('open'));
       document.getElementById('posterDownloadBtn').addEventListener('click', downloadPoster);
