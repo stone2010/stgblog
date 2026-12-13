@@ -3687,7 +3687,13 @@ var qrcode = function() {
       }
       function drawPoster() {
         if (!tree) return null;
-        const W = 720, H = 1300;
+        const W = 720;
+        // 取画面中段（去掉顶部少量天空与底部多余雪地），保持原始比例不拉伸
+        const sy = Math.round(canvas.height * 0.03);
+        const sh = Math.round(canvas.height * 0.80);
+        const imgH = Math.round(W * (sh / canvas.width));
+        const cardH = 250, pad = 28;
+        const H = imgH + cardH + pad * 2;
         const out = document.createElement('canvas');
         out.width = W; out.height = H;
         const c = out.getContext('2d');
@@ -3698,65 +3704,57 @@ var qrcode = function() {
         g.addColorStop(0, th.skyTop); g.addColorStop(0.55, th.skyBot); g.addColorStop(1, '#0b1020');
         c.fillStyle = g; c.fillRect(0, 0, W, H);
 
-        // 上部：把当前圣诞树画面截取过来
-        const imgH = 720;
+        // 上部：保持原始比例截取画面中段
         c.save();
         c.imageSmoothingEnabled = false;
-        c.drawImage(canvas, 0, 0, canvas.width, canvas.height, 0, 0, W, imgH);
+        c.drawImage(canvas, 0, sy, canvas.width, sh, 0, 0, W, imgH);
         c.restore();
 
-        // 画面与信息区之间的柔和过渡
-        const fade = c.createLinearGradient(0, imgH - 70, 0, imgH + 20);
-        fade.addColorStop(0, 'rgba(11,16,32,0)');
-        fade.addColorStop(1, '#0b1020');
-        c.fillStyle = fade; c.fillRect(0, imgH - 70, W, 90);
-
-        // 信息卡背景（从 imgH 到接近底部，留足空间）
-        const cardTop = imgH - 6;
-        const cardH = H - cardTop - 34;
+        // 横向信息卡：左文字，右二维码（参考分享卡片样式）
+        const cardX = pad, cardY = imgH + pad;
+        const cardW = W - pad * 2;
         c.fillStyle = 'rgba(255,248,230,0.97)';
-        roundRect(c, 34, cardTop, W - 68, cardH, 18); c.fill();
+        roundRect(c, cardX, cardY, cardW, cardH, 20); c.fill();
         c.strokeStyle = '#78350f'; c.lineWidth = 5;
-        roundRect(c, 34, cardTop, W - 68, cardH, 18); c.stroke();
+        roundRect(c, cardX, cardY, cardW, cardH, 20); c.stroke();
 
-        const dn = tree.display_name || tree.owner;
-        let y = cardTop + 62;
-        c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-        // 标题（不用 emoji，canvas 无 emoji 字体会显示成方框）
-        c.fillStyle = '#7c2d12'; c.font = 'bold 42px sans-serif';
-        fillTextEllipsis(c, (/圣诞树$/.test(dn) ? dn : dn + ' 的圣诞树'), W / 2, y, W - 110);
-        y += 46;
-        // 祝福语
-        if (tree.title) {
-          c.fillStyle = '#57534e'; c.font = 'italic 26px sans-serif';
-          fillTextEllipsis(c, '“' + tree.title + '”', W / 2, y, W - 110);
-          y += 44;
-        }
-        // 账号
-        c.fillStyle = '#a8a29e'; c.font = '22px sans-serif';
-        c.fillText('@' + tree.owner, W / 2, y);
-        y += 34;
-
-        // 二维码
-        const qrSize = 200;
+        // 二维码（右侧，缩小）
+        const qrSize = 150;
         const qr = qrcode(0, 'M');
         qr.addData(shareUrl()); qr.make();
         const n = qr.getModuleCount();
-        const qx = W / 2 - qrSize / 2, qy = y + 4;
+        const qrX = cardX + cardW - 22 - qrSize;
+        const qrY = cardY + (cardH - qrSize) / 2;
         c.fillStyle = '#ffffff';
-        roundRect(c, qx - 14, qy - 14, qrSize + 28, qrSize + 28, 12); c.fill();
+        roundRect(c, qrX - 10, qrY - 10, qrSize + 20, qrSize + 20, 10); c.fill();
         const cell = qrSize / n;
         c.fillStyle = '#0b1020';
         for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) {
-          if (qr.isDark(r, col)) c.fillRect(qx + col * cell, qy + r * cell, Math.ceil(cell), Math.ceil(cell));
+          if (qr.isDark(r, col)) c.fillRect(qrX + col * cell, qrY + r * cell, Math.ceil(cell), Math.ceil(cell));
         }
-        y = qy + qrSize + 34;
-        // 提示文案
-        c.fillStyle = '#7c2d12'; c.font = 'bold 27px sans-serif';
-        c.fillText('扫一扫，送上你的圣诞祝福', W / 2, y);
-        y += 34;
-        c.fillStyle = '#a8a29e'; c.font = '19px sans-serif';
-        c.fillText('STGBLOG · 冬日星圣诞夜', W / 2, y);
+
+        // 左侧文字区
+        const dn = tree.display_name || tree.owner;
+        const tx = cardX + 26;
+        const maxW = qrX - 22 - tx;
+        let ty = cardY + 56;
+        c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+        c.fillStyle = '#7c2d12'; c.font = 'bold 36px sans-serif';
+        fillTextEllipsisLeft(c, (/圣诞树$/.test(dn) ? dn : dn + ' 的圣诞树'), tx, ty, maxW);
+        ty += 44;
+        if (tree.title) {
+          c.fillStyle = '#57534e'; c.font = 'italic 25px sans-serif';
+          fillTextEllipsisLeft(c, '“' + tree.title + '”', tx, ty, maxW);
+          ty += 40;
+        }
+        c.fillStyle = '#a8a29e'; c.font = '21px sans-serif';
+        fillTextEllipsisLeft(c, '@' + tree.owner, tx, ty, maxW);
+        ty += 42;
+        c.fillStyle = '#7c2d12'; c.font = 'bold 25px sans-serif';
+        fillTextEllipsisLeft(c, '扫一扫，送上圣诞祝福', tx, ty, maxW);
+        ty += 30;
+        c.fillStyle = '#a8a29e'; c.font = '18px sans-serif';
+        fillTextEllipsisLeft(c, 'STGBLOG · 冬日星圣诞夜', tx, ty, maxW);
 
         return out.toDataURL('image/png');
       }
@@ -3770,6 +3768,12 @@ var qrcode = function() {
         c.closePath();
       }
       function fillTextEllipsis(c, txt, x, y, maxW) {
+        if (c.measureText(txt).width <= maxW) { c.fillText(txt, x, y); return; }
+        let s = txt;
+        while (s.length > 1 && c.measureText(s + '…').width > maxW) s = s.slice(0, -1);
+        c.fillText(s + '…', x, y);
+      }
+      function fillTextEllipsisLeft(c, txt, x, y, maxW) {
         if (c.measureText(txt).width <= maxW) { c.fillText(txt, x, y); return; }
         let s = txt;
         while (s.length > 1 && c.measureText(s + '…').width > maxW) s = s.slice(0, -1);
