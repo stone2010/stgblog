@@ -16,5 +16,6 @@
   "devDependencies": {
     "vite": "^5.4.0",
     "@vitejs/plugin-react": "^4.0.0"
-  }
+  },
+  "license": "LicenseRef-MITNC-1.0"
 }
