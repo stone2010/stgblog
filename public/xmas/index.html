@@ -729,19 +729,19 @@
     </div>
   </div>
 
-  <!-- 第二层 B：创建自己的树——无登录态时选择凭据方式 -->
+  <!-- 第二层 B：创建自己的树——无登录态时引导注册主站账号 -->
   <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true">
     <div class="modal-card pixel-box">
       <h2 class="modal-title">✨ 认领你的圣诞树</h2>
-      <p class="modal-desc">创建圣诞树需要绑定主站身份。当前未检测到登录态，请选择一种方式继续。</p>
+      <p class="modal-desc">创建圣诞树需要先注册 STGBLOG 主站账号，把树绑定到你的身份下。注册完成后会自动回到这里继续认领，专属链接也能发给朋友匿名留言。</p>
       <div class="entry-choice">
-        <button class="px-btn active" id="authLoginBtn">
-          <span class="ec-title">🔑 去主站登录</span>
-          <span class="ec-sub">跳转到 STGBLOG 主站登录后，回来即可认领</span>
+        <button class="px-btn active" id="authRegisterBtn">
+          <span class="ec-title">🌱 去主站注册账号</span>
+          <span class="ec-sub">前往 STGBLOG 注册，完成后自动返回创建你的圣诞树</span>
         </button>
-        <button class="px-btn" id="authTokenBtn">
-          <span class="ec-title">🎟️ 用 Token 凭据</span>
-          <span class="ec-sub">已在别处登录？粘贴主站会话 Token 验证身份</span>
+        <button class="px-btn" id="authLoginBtn">
+          <span class="ec-title">🔑 已有账号？去登录</span>
+          <span class="ec-sub">登录后自动返回，认领或进入你已有的圣诞树</span>
         </button>
       </div>
       <div id="tokenBox" class="token-box" style="display:none">
@@ -755,6 +755,7 @@
       </div>
       <div class="modal-actions" id="authBackRow" style="margin-top:10px">
         <button class="px-btn" id="authBackBtn">返回上一步</button>
+        <button class="px-btn" id="authTokenBtn">🎟️ 用 Token 凭据</button>
       </div>
     </div>
   </div>
@@ -4149,12 +4150,17 @@ var qrcode = function() {
         loadTree(v).catch((e) => toast(e.message));
       });
 
-      // 创建自己的树：无登录态时的凭据选择
+      // 创建自己的树：无登录态时引导去主站注册/登录，完成后自动回到这里继续认领
+      function authRedirectUrl(mode) {
+        const back = '/stgblog/xmas/?create=1';
+        return '/stgblog/?auth=' + encodeURIComponent(mode) + '&return=' + encodeURIComponent(back);
+      }
       document.getElementById('authBackBtn').addEventListener('click', () => {
         authModalEl.classList.remove('open');
         entryModalEl.classList.add('open');
       });
-      document.getElementById('authLoginBtn').addEventListener('click', () => { location.href = '/stgblog/'; });
+      document.getElementById('authRegisterBtn').addEventListener('click', () => { location.href = authRedirectUrl('register'); });
+      document.getElementById('authLoginBtn').addEventListener('click', () => { location.href = authRedirectUrl('login'); });
       document.getElementById('authTokenBtn').addEventListener('click', () => {
         tokenBox.style.display = 'block';
         authBackRow.style.display = 'none';
@@ -4203,6 +4209,16 @@ var qrcode = function() {
         try {
           const params = new URLSearchParams(location.search);
           const u = (params.get('u') || '').trim();
+          // 从主站注册/登录返回：自动继续「创建我自己的树」流程
+          if (params.get('create') === '1') {
+            params.delete('create');
+            const qs = params.toString();
+            history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+            if (getMe()) { await proceedToCreate(); return; }
+            toast('还没检测到登录态，请先注册或登录主站账号');
+            authModalEl.classList.add('open');
+            return;
+          }
           // 分享链接直达某人的树（访客无需选择，直接展示）
           if (u) { await loadTree(u).catch((e) => { toast(e.message); entryModalEl.classList.add('open'); }); return; }
           // 无参数：第一层二选一——访问某人的树 / 创建我自己的树

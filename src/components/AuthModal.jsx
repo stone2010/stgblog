@@ -12,9 +12,9 @@ function createCaptcha() {
   return { a, b, answer: a + b };
 }
 
-export default function AuthModal({ onClose }) {
+export default function AuthModal({ onClose, initialMode = "login", onSuccess }) {
   const { login, register } = useAuth();
-  const [mode, setMode] = useState("login");
+  const [mode, setMode] = useState(initialMode === "register" ? "register" : "login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -32,9 +32,9 @@ export default function AuthModal({ onClose }) {
     setLoading(true);
     const result = await login(name, pass);
     if (result.error) setError(result.error);
-    else onClose();
+    else { onClose(); onSuccess?.(); }
     setLoading(false);
-  }, [username, password, login, onClose]);
+  }, [username, password, login, onClose, onSuccess]);
 
   const handleRegister = useCallback(async () => {
     setError("");
@@ -46,9 +46,9 @@ export default function AuthModal({ onClose }) {
     setLoading(true);
     const result = await register(name, pass);
     if (result.error) { setError(result.error); refreshCaptcha(); }
-    else { onClose(); setMode("login"); }
+    else { onClose(); onSuccess?.(); setMode("login"); }
     setLoading(false);
-  }, [username, password, confirmPassword, captchaInput, captcha, register, onClose]);
+  }, [username, password, confirmPassword, captchaInput, captcha, register, onClose, onSuccess]);
 
   return (
     <div className="auth-overlay" onClick={onClose}>

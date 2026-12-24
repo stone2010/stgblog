@@ -87,6 +87,9 @@ function AppInner() {
 
   // Modals
   const [authOpen, setAuthOpen] = useState(false);
+  // 隐藏页深链：?auth=register|login 直接打开对应表单，成功后回到 ?return= 指定的站内路径
+  const [authInitialMode, setAuthInitialMode] = useState("login");
+  const authReturnRef = useRef(null);
   // 发帖门禁：未认证引导 / 额度拦截（纯前端提示，权威判定仍在服务端）
   const [postGate, setPostGate] = useState(null); // null | { mode:"guide"|"quota" }
   const [honorsTab, setHonorsTab] = useState("badges");
@@ -107,6 +110,33 @@ function AppInner() {
   useEffect(() => {
     if (reloginRequired) setAuthOpen(true);
   }, [reloginRequired]);
+
+  // 隐藏页（如圣诞树）引导注册/登录的深链入口
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const authParam = params.get("auth");
+      const ret = params.get("return");
+      // 只允许跳回本站 /stgblog/ 下的路径，避免开放重定向
+      if (ret && /^\/stgblog\/[A-Za-z0-9_\-./?=&%]*$/.test(ret) && !ret.includes("..")) {
+        authReturnRef.current = ret;
+      }
+      if (authParam === "register" || authParam === "login") {
+        setAuthInitialMode(authParam);
+        setAuthOpen(true);
+        params.delete("auth");
+        params.delete("return");
+        const qs = params.toString();
+        window.history.replaceState(window.history.state, "", window.location.pathname + (qs ? "?" + qs : "") + window.location.hash);
+      }
+    } catch {}
+  }, []);
+
+  const handleAuthSuccess = useCallback(() => {
+    const ret = authReturnRef.current;
+    authReturnRef.current = null;
+    if (ret) window.location.assign(ret);
+  }, []);
 
   const [newDmOpen, setNewDmOpen] = useState(false);
   const [repostModal, setRepostModal] = useState(null); // post to repost
@@ -916,7 +946,7 @@ const PAGE_SIZE = 30;
         </nav>
       )}
 
-      {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
+      {authOpen && <AuthModal initialMode={authInitialMode} onSuccess={handleAuthSuccess} onClose={() => setAuthOpen(false)} />}
       <PostGateModal
         mode={postGate?.mode}
         quota={{ ...(postGate?.quota || {}), pow_seconds: postGate?.pow_seconds }}
