@@ -58,40 +58,6 @@
       border-radius: 6px;
     }
 
-    .header-banner {
-      position: fixed;
-      top: calc(14px + env(safe-area-inset-top));
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 10;
-      padding: 8px 18px;
-      text-align: center;
-      pointer-events: none;
-      transition: opacity 0.35s ease, transform 0.35s ease;
-      max-width: calc(100vw - 116px);
-    }
-
-    .header-banner.hidden-ui {
-      opacity: 0;
-      transform: translateX(-50%) translateY(-14px);
-    }
-
-    .banner-title {
-      font-size: clamp(1rem, 3.5vw, 1.35rem);
-      font-weight: 800;
-      color: var(--wood-dark);
-      letter-spacing: 0.06em;
-      text-shadow: 1px 1px 0 #fff7e6;
-      white-space: nowrap;
-    }
-
-    .banner-sub {
-      margin-top: 2px;
-      font-size: clamp(0.68rem, 2.2vw, 0.8rem);
-      color: var(--ink-muted);
-      font-weight: 600;
-    }
-
     .top-actions {
       position: fixed;
       top: calc(14px + env(safe-area-inset-top));
@@ -557,13 +523,12 @@
     }
 
     /* ── 云端树归属卡 / 设置表单 ── */
-    .owner-card{position:fixed;top:calc(70px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
-      z-index:9;width:min(92vw,420px);padding:9px 14px;text-align:center;transition:opacity .35s ease,transform .35s ease}
+    .owner-card{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+      z-index:9;width:min(92vw,420px);padding:8px 14px;text-align:center;transition:opacity .35s ease,transform .35s ease}
     .owner-card.hidden-ui{opacity:0;transform:translateX(-50%) translateY(-10px)}
-    .oc-label{font-size:.68rem;color:var(--ink-muted);font-weight:700}
-    .oc-name{font-size:1.02rem;font-weight:800;color:var(--wood-dark);margin:2px 0}
-    .oc-owner{font-size:.72rem;color:var(--ink-muted)}
-    .oc-title{font-size:.78rem;color:var(--ink);margin-top:4px;font-style:italic;line-height:1.35}
+    .oc-name{font-size:clamp(1rem,3.5vw,1.3rem);font-weight:800;color:var(--wood-dark);letter-spacing:.04em;
+      text-shadow:1px 1px 0 #fff7e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .oc-title{font-size:.78rem;color:var(--ink);margin-top:2px;font-style:italic;line-height:1.35}
     .oc-link{margin-top:7px;background:#fff3d6;border:2px solid var(--wood-dark);border-radius:5px;
       padding:5px 10px;font-size:.72rem;font-weight:800;color:var(--ink);cursor:pointer;
       box-shadow:0 2px 0 rgba(0,0,0,.2)}
@@ -596,12 +561,6 @@
   <canvas id="pixelCanvas"></canvas>
   <div class="owner-card pixel-box" id="ownerCard"></div>
 
-
-  <header class="header-banner pixel-box" id="headerBanner">
-    <div class="banner-title" id="bannerTitle">冬日星圣诞夜</div>
-    <div class="banner-sub" id="bannerSub">点击树身挂上心愿星火</div>
-  </header>
-
   <div class="top-actions">
     <button class="px-icon-btn" id="musicBtn" title="8-bit 圣诞八音盒" aria-label="切换音乐">🎵</button>
     <button class="px-icon-btn" id="immersiveBtn" title="隐藏界面" aria-label="切换纯净模式">👁️</button>
@@ -628,7 +587,7 @@
         <div class="wish-modal-badge">💌</div>
         <div>
           <h2 class="modal-title" id="msgModalTitle">冬日星许愿信箱</h2>
-          <p class="modal-desc" id="msgModalDesc">写下你的圣诞祝福，挂在像素圣诞树旁。</p>
+          <p class="modal-desc" id="msgModalDesc"></p>
         </div>
         <span class="wish-modal-count" id="wishCountPill">0 份祝福</span>
       </div>
@@ -636,15 +595,15 @@
         <div class="wish-seal-card">
           <div class="wish-seal-gift">🎁</div>
           <div class="wish-seal-title">圣诞祝福 · 封存中</div>
-          <div class="wish-seal-desc" id="wishSealDesc">朋友们的祝福已经悄悄挂上树梢，<br />要等到 <b>12 月 25 日</b> 圣诞节当天，树主人才会揭晓。</div>
-          <div class="wish-seal-hint">🎄 Merry Christmas · 敬请期待 🎄</div>
+          <div class="wish-seal-desc" id="wishSealDesc">12 月 25 日揭晓</div>
+          <div class="wish-seal-hint">🎄 Merry Christmas 🎄</div>
         </div>
       </div>
       <div id="wishNormal">
         <div class="msg-list" id="msgList"></div>
         <div class="wish-compose">
           <div class="wish-compose-label">✍️ 写下你的祝福</div>
-          <input type="text" class="px-input" id="msgAuthor" maxlength="14" placeholder="你的名字（例如：鹈鹕镇旅人）" />
+          <input type="text" class="px-input" id="msgAuthor" maxlength="14" placeholder="你的名字" />
           <textarea class="px-input px-textarea" id="msgText" maxlength="120" placeholder="写下圣诞愿望或留言..."></textarea>
           <div class="wish-compose-row">
             <span class="wish-char-hint" id="wishCharHint">0 / 120</span>
@@ -665,7 +624,7 @@
   <div class="modal-backdrop" id="posterModal" role="dialog" aria-modal="true">
     <div class="modal-card pixel-box poster-modal-card">
       <h2 class="modal-title">📷 分享圣诞树</h2>
-      <p class="modal-desc">长按图片保存，或点击下载按钮保存到相册，发给朋友扫码送上祝福。</p>
+      <p class="modal-desc">保存图片，发给朋友扫码送上祝福。</p>
       <div class="poster-preview" id="posterPreview"></div>
       <div class="modal-actions">
         <button class="px-btn" id="posterCloseBtn">关闭</button>
@@ -678,8 +637,8 @@
   <div class="modal-backdrop" id="setupModal" role="dialog" aria-modal="true">
     <div class="modal-card pixel-box">
       <h2 class="modal-title">🎄 认领你的圣诞树</h2>
-      <p class="modal-desc">填写信息，创建属于你的云端圣诞树。把专属链接发给朋友，他们无需账号也能匿名留言。</p>
-      <label class="fld-label">显示名称（树主人 · 默认与主站账号相同，可修改）</label>
+      <p class="modal-desc">专属链接发给朋友，无需账号也能匿名留言。</p>
+      <label class="fld-label">显示名称</label>
       <input type="text" class="px-input" id="setupName" maxlength="20" placeholder="例如：鹈鹕镇的旅人" />
       <label class="fld-label">一句话祝福（可选）</label>
       <input type="text" class="px-input" id="setupTitle" maxlength="60" placeholder="例如：愿你今冬有光" />
@@ -701,15 +660,14 @@
   <div class="modal-backdrop" id="entryModal" role="dialog" aria-modal="true">
     <div class="modal-card pixel-box">
       <h2 class="modal-title">🎄 冬日星圣诞夜</h2>
-      <p class="modal-desc">这是一处隐藏的圣诞角落，你想做点什么？</p>
       <div class="entry-choice">
         <button class="px-btn active" id="entryVisitBtn">
           <span class="ec-title">🔍 访问某人的圣诞树</span>
-          <span class="ec-sub">用好友的主站账号，进入 TA 的树匿名留下祝福</span>
+          <span class="ec-sub">用好友主站账号，匿名留下祝福</span>
         </button>
         <button class="px-btn" id="entryCreateBtn">
           <span class="ec-title">✨ 创建我自己的圣诞树</span>
-          <span class="ec-sub">认领一棵属于自己的树，把专属链接发给朋友</span>
+          <span class="ec-sub">认领一棵，发给朋友留言</span>
         </button>
       </div>
     </div>
@@ -719,7 +677,6 @@
   <div class="modal-backdrop" id="welcomeModal" role="dialog" aria-modal="true">
     <div class="modal-card pixel-box">
       <h2 class="modal-title">🔍 访问某人的圣诞树</h2>
-      <p class="modal-desc">输入好友的主站账号，进入 TA 的圣诞树匿名留下祝福。</p>
       <label class="fld-label">好友账号</label>
       <input type="text" class="px-input" id="welcomeUser" maxlength="20" placeholder="好友的主站用户名" />
       <div class="modal-actions">
@@ -733,15 +690,15 @@
   <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true">
     <div class="modal-card pixel-box">
       <h2 class="modal-title">✨ 认领你的圣诞树</h2>
-      <p class="modal-desc">创建圣诞树需要先注册 STGBLOG 主站账号，把树绑定到你的身份下。注册完成后会自动回到这里继续认领，专属链接也能发给朋友匿名留言。</p>
+      <p class="modal-desc">需要先登录主站账号，完成后自动返回。</p>
       <div class="entry-choice">
         <button class="px-btn active" id="authRegisterBtn">
           <span class="ec-title">🌱 去主站注册账号</span>
-          <span class="ec-sub">前往 STGBLOG 注册，完成后自动返回创建你的圣诞树</span>
+          <span class="ec-sub">注册后自动返回</span>
         </button>
         <button class="px-btn" id="authLoginBtn">
           <span class="ec-title">🔑 已有账号？去登录</span>
-          <span class="ec-sub">登录后自动返回，认领或进入你已有的圣诞树</span>
+          <span class="ec-sub">登录后自动返回</span>
         </button>
       </div>
       <div id="tokenBox" class="token-box" style="display:none">
@@ -3204,12 +3161,19 @@ var qrcode = function() {
         buildTreeDecor();
       }
 
+      // 顶部卡片预留高度（CSS 像素），保证星星不会藏到卡片后面
+      function getGroundY() {
+        return Math.floor(state.ph * (state.pw > state.ph * 1.2 ? 0.80 : 0.78));
+      }
+
       function getTreeMetrics() {
         const cx = Math.floor(state.pw * 0.5);
-        const groundY = Math.floor(state.ph * 0.78);
+        const groundY = getGroundY();
         const isWide = state.pw > state.ph * 1.2;
-        // 宽屏把树画高一点，配合收窄的树冠保持修长比例，不再被压成矮胖三角
-        const treeH = Math.floor(state.ph * (isWide ? 0.60 : 0.50));
+        const reserve = Math.ceil(112 / (window.innerWidth < 640 ? 4 : Math.max(5, Math.round(Math.min(window.innerWidth, window.innerHeight) / 180)))) + 10;
+        let treeH = Math.floor(state.ph * (isWide ? 0.56 : 0.50));
+        treeH = Math.min(treeH, groundY - 11 - reserve);
+        treeH = Math.max(treeH, Math.floor(state.ph * 0.36));
         const topY = groundY - 11 - treeH;
         const isNarrow = state.pw < 170;
         const widthCap = isNarrow ? Math.floor(state.pw * 0.43) : Math.floor(state.pw * 0.36);
@@ -3485,7 +3449,7 @@ var qrcode = function() {
         const w = state.pw;
         const h = state.ph;
         const cx = Math.floor(w * 0.5);
-        const groundY = Math.floor(h * 0.78);
+        const groundY = getGroundY();
 
         // Multi-band night sky
         const bands = 18;
@@ -3591,7 +3555,7 @@ var qrcode = function() {
           });
         }
         // Hang a pixel ornament if tapped near the center tree
-        if (Math.abs(pxX - state.pw * 0.5) < state.pw * 0.25 && pxY < state.ph * 0.78 && pxY > state.ph * 0.25) {
+        if (Math.abs(pxX - state.pw * 0.5) < state.pw * 0.25 && pxY < getGroundY() && pxY > state.ph * 0.25) {
           userOrnaments.push({
             x: Math.floor(pxX),
             y: Math.floor(pxY),
@@ -3634,12 +3598,10 @@ var qrcode = function() {
 
       // Immersive toggle
       const immersiveBtn = document.getElementById('immersiveBtn');
-      const headerBanner = document.getElementById('headerBanner');
       const controlDock = document.getElementById('controlDock');
       immersiveBtn.addEventListener('click', () => {
         state.immersive = !state.immersive;
         immersiveBtn.classList.toggle('active', state.immersive);
-        headerBanner.classList.toggle('hidden-ui', state.immersive);
         controlDock.classList.toggle('hidden-ui', state.immersive);
         var oc = document.getElementById('ownerCard');
         if (oc) oc.classList.toggle('hidden-ui', state.immersive);
@@ -3769,8 +3731,6 @@ var qrcode = function() {
       let backendSealed = false;   // 后端判定：请求者=树主人且未到揭晓时刻
       let wishCount = 0;           // 祝福总数（封存期也可见数量）
 
-      const bannerTitle = document.getElementById('bannerTitle');
-      const bannerSub = document.getElementById('bannerSub');
       const speechToast = document.getElementById('speechToast');
       const msgModal = document.getElementById('msgModal');
       const msgList = document.getElementById('msgList');
@@ -3816,16 +3776,12 @@ var qrcode = function() {
         const card = document.getElementById('ownerCard');
         if (!tree) { card.innerHTML = ''; return; }
         const dn = tree.display_name || tree.owner;
-        bannerTitle.textContent = /圣诞树$/.test(dn) ? dn : (dn + ' 的圣诞树');
-        bannerSub.textContent = '点击树身挂上心愿星火';
         card.innerHTML =
-          '<div class="oc-label">这棵圣诞树属于</div>' +
-          '<div class="oc-name">🎄 ' + esc(dn) + '</div>' +
-          '<div class="oc-owner">@' + esc(tree.owner) + (isOwner ? ' · 这是你的树' : '') + '</div>' +
+          '<div class="oc-name">' + esc(/圣诞树$/.test(dn) ? dn : (dn + ' 的圣诞树')) + '</div>' +
           (tree.title ? '<div class="oc-title">' + esc(tree.title) + '</div>' : '') +
           '<div class="oc-actions">' +
-          '<button class="oc-link" id="copyLinkBtn">📋 复制专属链接</button>' +
-          '<button class="oc-link oc-share" id="shareImgBtn">📷 生成分享图</button>' +
+          '<button class="oc-link" id="copyLinkBtn">复制专属链接</button>' +
+          '<button class="oc-link oc-share" id="shareImgBtn">生成分享图</button>' +
           '</div>';
         document.getElementById('copyLinkBtn').addEventListener('click', copyLink);
         document.getElementById('shareImgBtn').addEventListener('click', openSharePoster);
@@ -3835,7 +3791,7 @@ var qrcode = function() {
         if (!tree) return;
         const url = location.origin + location.pathname + '?u=' + encodeURIComponent(tree.owner);
         try {
-          navigator.clipboard.writeText(url).then(() => toast('专属链接已复制，发给朋友吧～'))
+          navigator.clipboard.writeText(url).then(() => toast('链接已复制'))
             .catch(() => window.prompt('复制这个链接：', url));
         } catch (e) { window.prompt('复制这个链接：', url); }
       }
@@ -3852,8 +3808,7 @@ var qrcode = function() {
           wishSealed.style.display = '';
           document.getElementById('sealedCloseRow').style.display = 'flex';
           document.getElementById('wishSealDesc').innerHTML =
-            '朋友们的祝福已经悄悄挂上树梢，<br />要等到 <b>12 月 25 日</b> 圣诞节当天，<br />树主人才能揭晓看到哦。' +
-            (count > 0 ? '<br />目前已有 <b>' + count + '</b> 份祝福在等你～' : '');
+            '12 月 25 日揭晓' + (count > 0 ? '<br />已有 <b>' + count + '</b> 份祝福' : '');
           return;
         }
         wishSealed.style.display = 'none';
@@ -3926,7 +3881,7 @@ var qrcode = function() {
       }
 
       async function sendWish() {
-        if (isWishSealed()) { toast('这是主人自己的树，祝福要留到圣诞节揭晓哦～'); return; }
+        if (isWishSealed()) { toast('祝福将在 12 月 25 日揭晓'); return; }
         const text = msgText.value.trim();
         if (!text) { msgText.focus(); return; }
         const author = document.getElementById('msgAuthor').value.trim() || '匿名旅人';
@@ -3961,7 +3916,7 @@ var qrcode = function() {
         if (!tree) return;
         const url = location.origin + location.pathname + '?u=' + encodeURIComponent(tree.owner);
         try {
-          navigator.clipboard.writeText(url).then(() => toast('专属链接已复制，发给朋友吧～'))
+          navigator.clipboard.writeText(url).then(() => toast('链接已复制'))
             .catch(() => window.prompt('复制这个链接发给朋友：', url));
         } catch (e) { window.prompt('复制这个链接发给朋友：', url); }
       }
@@ -4216,7 +4171,7 @@ var qrcode = function() {
             const qs = params.toString();
             history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
             if (getMe()) { await proceedToCreate(); return; }
-            toast('还没检测到登录态，请先注册或登录主站账号');
+            toast('请先登录主站账号');
             authModalEl.classList.add('open');
             return;
           }
