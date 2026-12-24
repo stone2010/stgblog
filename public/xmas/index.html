@@ -3175,10 +3175,10 @@ var qrcode = function() {
         canvas.width = w;
         canvas.height = h;
 
-        // Choose crisp pixel resolution ~ 4px per pixel block
-        const pixelSize = w < 640 ? 4 : 5;
-        state.pw = Math.max(120, Math.floor(w / pixelSize));
-        state.ph = Math.max(180, Math.floor(h / pixelSize));
+        // 保持像素块为正方形：桌面端按屏幕尺寸放大像素块，避免宽屏被横向拉伸压扁
+        const pixelSize = w < 640 ? 4 : Math.max(5, Math.round(Math.min(w, h) / 180));
+        state.pw = Math.max(80, Math.floor(w / pixelSize));
+        state.ph = Math.max(120, Math.floor(h / pixelSize));
         buf.width = state.pw;
         buf.height = state.ph;
 
@@ -3207,12 +3207,13 @@ var qrcode = function() {
       function getTreeMetrics() {
         const cx = Math.floor(state.pw * 0.5);
         const groundY = Math.floor(state.ph * 0.78);
-        const treeH = Math.floor(state.ph * 0.48);
+        const isWide = state.pw > state.ph * 1.2;
+        // 宽屏把树画高一点，配合收窄的树冠保持修长比例，不再被压成矮胖三角
+        const treeH = Math.floor(state.ph * (isWide ? 0.60 : 0.50));
         const topY = groundY - 11 - treeH;
         const isNarrow = state.pw < 170;
-        const maxHalfW = isNarrow
-          ? Math.floor(state.pw * 0.43)
-          : Math.min(Math.floor(state.pw * 0.36), Math.floor(treeH * 0.68));
+        const widthCap = isNarrow ? Math.floor(state.pw * 0.43) : Math.floor(state.pw * 0.36);
+        const maxHalfW = Math.min(widthCap, Math.floor(treeH * 0.44));
         return { cx, groundY, treeH, topY, maxHalfW };
       }
 
