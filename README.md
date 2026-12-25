@@ -98,4 +98,4 @@ npm run preview
 
 ## 十、协议
 
-[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) — 对所有人开放使用、修改与商用；Anthropic 及其关联方除外。
+[Apache License 2.0](LICENSE) — OSI 认可的宽松开源协议，允许自由使用、修改与商用，需保留版权与许可证声明。
