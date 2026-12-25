@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>五子棋</title>
+  <style>
+    :root {
+      --wood-dark: #4a2511;
+      --wood-mid: #7c3f1d;
+      --wood-light: #b86b35;
+      --parchment: #f7e3bc;
+      --parchment-dark: #e6c68e;
+      --ink: #3b1d0a;
+      --ink-muted: #6e4427;
+      --gold: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; height: 100dvh; overflow: hidden;
+      background: radial-gradient(ellipse at 50% 30%, #1b2140 0%, #0b1026 70%, #070a1a 100%);
+      color: var(--ink);
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      user-select: none; -webkit-user-select: none;
+    }
+    .app {
+      position: relative; width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center;
+      padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));
+      gap: 8px;
+    }
+    .pixel-box {
+      background: var(--parchment);
+      border: 3px solid var(--wood-dark);
+      box-shadow: inset 0 0 0 3px var(--wood-light), inset 0 0 0 5px var(--wood-mid), 0 5px 0 rgba(0,0,0,.32);
+      border-radius: 6px;
+    }
+
+    /* Top bar */
+    .topbar {
+      width: min(100%, 620px); display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex: 0 0 auto;
+    }
+    .brand {
+      font-size: 1.12rem; font-weight: 800; letter-spacing: .1em; color: var(--parchment);
+      text-shadow: 0 2px 0 var(--wood-dark), 0 0 12px rgba(251,191,36,.25);
+      display: flex; align-items: center; gap: 7px;
+    }
+    .brand .stone-mark {
+      width: 16px; height: 16px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #6b6b6b, #111 65%);
+      box-shadow: 0 1px 0 #000;
+    }
+    .mode-switch { display: flex; gap: 4px; background: rgba(74,37,17,.85); padding: 3px; border-radius: 6px; border: 2px solid var(--wood-light); }
+    .mode-switch button {
+      border: 0; background: transparent; color: var(--parchment-dark);
+      font-size: .82rem; font-weight: 700; padding: 5px 13px; border-radius: 4px; cursor: pointer;
+    }
+    .mode-switch button.active { background: var(--parchment); color: var(--wood-dark); }
+
+    /* Status */
+    .status-bar {
+      width: min(100%, 620px); flex: 0 0 auto;
+      padding: 6px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: .8rem; font-weight: 700; color: var(--ink); min-height: 34px;
+    }
+    .status-left { display: flex; align-items: center; gap: 8px; }
+    .turn-dot {
+      width: 14px; height: 14px; border-radius: 50%; flex: 0 0 auto;
+      background: radial-gradient(circle at 35% 30%, #6b6b6b, #111 65%);
+      box-shadow: 0 1px 0 #000;
+    }
+    .turn-dot.white { background: radial-gradient(circle at 35% 30%, #fff, #d8d2c4 70%); }
+    .status-meta { color: var(--ink-muted); font-size: .72rem; font-weight: 600; }
+
+    /* Board */
+    .board-wrap { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-height: 0; width: 100%; }
+    .board-frame {
+      padding: 8px; position: relative; line-height: 0; flex: 0 0 auto;
+      background: linear-gradient(150deg, #e4b471, #c9924f);
+    }
+    #board { display: block; border-radius: 2px; touch-action: manipulation; cursor: pointer; }
+
+    /* Dock */
+    .dock {
+      width: min(100%, 620px); flex: 0 0 auto; padding: 8px 10px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+    }
+    .px-btn {
+      border: 2px solid var(--wood-dark); background: var(--parchment-dark); color: var(--ink);
+      font-family: inherit; font-size: .78rem; font-weight: 800; padding: 7px 11px; border-radius: 4px;
+      cursor: pointer; box-shadow: 0 2px 0 var(--wood-mid); transition: transform .08s, background .12s;
+    }
+    .px-btn:active { transform: translateY(2px); box-shadow: 0 0 0 var(--wood-mid); }
+    .px-btn.active { background: var(--wood-mid); color: var(--parchment); border-color: var(--wood-dark); }
+    .px-btn.primary { background: #2e7d46; color: #fff; border-color: #194b2a; box-shadow: 0 2px 0 #194b2a; }
+    .px-btn.primary:active { box-shadow: none; }
+    .px-btn:disabled { opacity: .45; cursor: default; }
+    .seg { display: flex; gap: 3px; }
+    .seg .px-btn { padding: 7px 9px; }
+    .dock-label { font-size: .7rem; color: var(--ink-muted); font-weight: 700; }
+    .room-input {
+      width: 78px; border: 2px solid var(--wood-dark); border-radius: 4px; padding: 6px 8px;
+      font-family: inherit; font-size: .82rem; font-weight: 800; letter-spacing: .12em;
+      text-transform: uppercase; background: #fff6e2; color: var(--ink); text-align: center;
+    }
+    .divider { width: 1px; height: 24px; background: var(--wood-light); margin: 0 2px; }
+    .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+
+    /* Overlay */
+    .overlay {
+      position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center;
+      background: rgba(7,10,26,.72); padding: 18px;
+    }
+    .overlay.open { display: flex; }
+    .modal { width: min(100%, 360px); padding: 20px 18px 18px; text-align: center; }
+    .modal h2 { font-size: 1.15rem; font-weight: 800; color: var(--wood-dark); margin-bottom: 6px; }
+    .modal p { font-size: .8rem; color: var(--ink-muted); line-height: 1.5; margin-bottom: 14px; }
+    .modal .row { margin-top: 10px; }
+    .result-icon { font-size: 2.2rem; line-height: 1; margin-bottom: 8px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(10px);
+      z-index: 40; background: var(--wood-dark); color: var(--parchment); border: 2px solid var(--wood-light);
+      padding: 8px 16px; border-radius: 5px; font-size: .8rem; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 480px) {
+      .brand { font-size: 1rem; }
+      .status-meta { font-size: .68rem; }
+      .px-btn { padding: 6px 9px; font-size: .74rem; }
+      .seg .px-btn { padding: 6px 7px; }
+      .dock { gap: 5px; padding: 7px 8px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span class="stone-mark"></span>五子棋</div>
+    <div class="mode-switch">
+      <button id="modeAiBtn" class="active">人机</button>
+      <button id="modeOnlineBtn">联机</button>
+    </div>
+  </header>
+
+  <div class="status-bar pixel-box" id="statusBar">
+    <div class="status-left"><span class="turn-dot" id="turnDot"></span><span id="statusText">黑棋先手</span></div>
+    <span class="status-meta" id="statusMeta"></span>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board-frame pixel-box" id="boardFrame">
+      <canvas id="board"></canvas>
+    </div>
+  </div>
+
+  <footer class="dock pixel-box" id="dock"></footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal pixel-box" id="modalBox"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+  const N = 15;
+  const EMPTY = 0, BLACK = 1, WHITE = 2;
+  const SB_WS = "wss://dbtdguasdbmlzpodfeht.supabase.co/realtime/v1/websocket?apikey=sb_publishable_skyyIapm1MfIpT5R5NcleQ_-reVf604&vsn=1.0.0";
+  const DIRS = [[1,0],[0,1],[1,1],[1,-1]];
+
+  // ── identity ────────────────────────────────────────────────────────
+  const uid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)) + "";
+  let myName = "";
+  try { myName = localStorage.getItem("wuziqi_name") || ""; } catch {}
+  if (!myName) {
+    myName = "棋手" + String(Math.floor(1000 + Math.random() * 9000));
+    try { localStorage.setItem("wuziqi_name", myName); } catch {}
+  }
+
+  // ── state ───────────────────────────────────────────────────────────
+  let mode = "ai";                 // "ai" | "online"
+  let difficulty = "normal";       // easy | normal | hard
+  let aiSide = WHITE;              // side the AI plays
+  let board = emptyBoard();
+  let turn = BLACK;
+  let history = [];
+  let gameOver = false;
+  let winner = 0;
+  let winLine = [];
+  let lastMove = null;
+  let aiThinking = false;
+  let aiTimer = null;
+
+  // online state
+  let netState = "idle";           // idle | connecting | matching | playing
+  let onlineRole = 0;              // my color in online game
+  let onlineRoom = "";             // room topic suffix
+  let roomCode = "";               // display code
+  let opponentName = "";
+  let pendingRematch = false;
+  let myRematchId = "";
+  let lastHandledRid = "";
+  let matchTopic = "";
+
+  function emptyBoard() { return Array.from({ length: N }, () => new Array(N).fill(EMPTY)); }
+  function other(c) { return c === BLACK ? WHITE : BLACK; }
+  function inb(x, y) { return x >= 0 && x < N && y >= 0 && y < N; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+
+  // ── DOM ─────────────────────────────────────────────────────────────
+  const canvas = document.getElementById("board");
+  const ctx = canvas.getContext("2d");
+  const boardFrame = document.getElementById("boardFrame");
+  const dock = document.getElementById("dock");
+  const statusText = document.getElementById("statusText");
+  const statusMeta = document.getElementById("statusMeta");
+  const turnDot = document.getElementById("turnDot");
+  const overlay = document.getElementById("overlay");
+  const modalBox = document.getElementById("modalBox");
+  const toastEl = document.getElementById("toast");
+  let toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg; toastEl.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1900);
+  }
+  function showModal(html) { modalBox.innerHTML = html; overlay.classList.add("open"); }
+  function hideModal() { overlay.classList.remove("open"); }
+
+  // ── board rendering ─────────────────────────────────────────────────
+  let cssSize = 300, pad = 0, cell = 0, dpr = 1;
+  function resize() {
+    const availW = Math.max(200, window.innerWidth - 24 - 22);
+    const topH = 44 + 12, statusH = 34 + 8, dockH = 74;
+    const availH = Math.max(200, window.innerHeight - 20 - topH - statusH - dockH - 16 - 22);
+    cssSize = Math.floor(Math.min(availW, availH, 620));
+    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    canvas.style.width = cssSize + "px";
+    canvas.style.height = cssSize + "px";
+    canvas.width = Math.round(cssSize * dpr);
+    canvas.height = Math.round(cssSize * dpr);
+    pad = cssSize * 0.065;
+    cell = (cssSize - pad * 2) / (N - 1);
+    draw();
+  }
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // wood background
+    const g = ctx.createLinearGradient(0, 0, cssSize, cssSize);
+    g.addColorStop(0, "#f0cc8f"); g.addColorStop(0.5, "#e4b470"); g.addColorStop(1, "#d5a15e");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, cssSize, cssSize);
+    // subtle grain
+    ctx.strokeStyle = "rgba(120,68,25,.055)"; ctx.lineWidth = 1;
+    for (let i = 0; i < cssSize; i += 7) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(cssSize, i); ctx.stroke(); }
+    // grid
+    ctx.strokeStyle = "#6b3f1d"; ctx.lineWidth = 1.1;
+    for (let i = 0; i < N; i++) {
+      const p = pad + i * cell;
+      ctx.beginPath(); ctx.moveTo(pad, p); ctx.lineTo(cssSize - pad, p); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p, pad); ctx.lineTo(p, cssSize - pad); ctx.stroke();
+    }
+    // star points
+    ctx.fillStyle = "#5a3316";
+    for (const [sx, sy] of [[3,3],[3,11],[11,3],[11,11],[7,7]]) {
+      ctx.beginPath(); ctx.arc(pad + sx*cell, pad + sy*cell, Math.max(2.2, cell*0.11), 0, Math.PI*2); ctx.fill();
+    }
+    // win line
+    if (winLine.length >= 2) {
+      ctx.save(); ctx.strokeStyle = "rgba(220,60,40,.8)"; ctx.lineWidth = Math.max(3, cell*0.2);
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      winLine.forEach((p, i) => {
+        const px = pad + p[0]*cell, py = pad + p[1]*cell;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke(); ctx.restore();
+    }
+    // stones
+    const r = cell * 0.45;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const v = board[y][x];
+      if (!v) continue;
+      const px = pad + x*cell, py = pad + y*cell;
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = r*0.35; ctx.shadowOffsetY = r*0.14;
+      const sg = ctx.createRadialGradient(px - r*0.35, py - r*0.35, r*0.1, px, py, r);
+      if (v === BLACK) { sg.addColorStop(0, "#666"); sg.addColorStop(0.45, "#222"); sg.addColorStop(1, "#050505"); }
+      else { sg.addColorStop(0, "#ffffff"); sg.addColorStop(0.7, "#efe9db"); sg.addColorStop(1, "#c9c1b0"); }
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+    // last move marker
+    if (lastMove) {
+      const px = pad + lastMove.x*cell, py = pad + lastMove.y*cell;
+      ctx.strokeStyle = lastMove.color === BLACK ? "#fbbf24" : "#c0392b";
+      ctx.lineWidth = Math.max(1.6, cell*0.09);
+      ctx.beginPath(); ctx.arc(px, py, r*0.38, 0, Math.PI*2); ctx.stroke();
+    }
+  }
+
+  // ── rules ───────────────────────────────────────────────────────────
+  function checkWin(x, y, color) {
+    for (const [dx, dy] of DIRS) {
+      const line = [[x, y]];
+      let c = 1;
+      for (const s of [-1, 1]) {
+        let i = 1;
+        while (inb(x + dx*s*i, y + dy*s*i) && board[y + dy*s*i][x + dx*s*i] === color) {
+          line.push([x + dx*s*i, y + dy*s*i]); c++; i++;
+        }
+      }
+      if (c >= 5) {
+        line.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]));
+        return line.slice(0, 5);
+      }
+    }
+    return null;
+  }
+  function canPlay() {
+    if (gameOver || aiThinking) return false;
+    if (mode === "ai") return turn !== aiSide;
+    if (mode === "online") return netState === "playing" && turn === onlineRole;
+    return false;
+  }
+  function place(x, y, color, fromNet) {
+    if (!inb(x, y) || board[y][x] !== EMPTY || gameOver) return false;
+    board[y][x] = color;
+    history.push({ x, y, color });
+    lastMove = { x, y, color };
+    const wl = checkWin(x, y, color);
+    if (wl) { gameOver = true; winner = color; winLine = wl; draw(); updateStatus(); onGameEnd(); return true; }
+    if (history.length === N * N) { gameOver = true; winner = 0; draw(); updateStatus(); onGameEnd(); return true; }
+    turn = other(color);
+    draw(); updateStatus();
+    if (mode === "online" && !fromNet) rt.send(onlineRoom, "move", { x, y, color, seq: history.length - 1 });
+    if (mode === "ai" && turn === aiSide) scheduleAi();
+    return true;
+  }
+  function onGameEnd() {
+    if (mode === "online") { pendingRematch = false; rt.send(onlineRoom, "over", { winner }); }
+    let title, desc;
+    if (winner === 0) { title = "平局"; desc = "棋盘已满"; }
+    else if (mode === "ai") {
+      title = winner === aiSide ? "AI 获胜" : "你赢了";
+      desc = "";
+    } else {
+      title = winner === onlineRole ? "你赢了" : "对手获胜";
+      desc = "";
+    }
+    setTimeout(() => {
+      showModal(
+        '<div class="result-icon">' + (winner === 0 ? "🤝" : ((mode === "ai" ? winner !== aiSide : winner === onlineRole) ? "🎉" : "🍂")) + '</div>' +
+        '<h2>' + title + '</h2>' +
+        (desc ? '<p>' + desc + '</p>' : '') +
+        '<div class="row"><button class="px-btn primary" id="mAgain">再来一局</button>' +
+        '<button class="px-btn" id="mClose">关闭</button></div>'
+      );
+      document.getElementById("mAgain").onclick = () => { hideModal(); rematch(); };
+      document.getElementById("mClose").onclick = hideModal;
+    }, 260);
+  }
+  function resetBoard() {
+    clearTimeout(aiTimer); aiThinking = false;
+    board = emptyBoard(); turn = BLACK; history = []; gameOver = false; winner = 0; winLine = []; lastMove = null;
+    pendingRematch = false;
+    draw(); updateStatus();
+  }
+  function rematch() {
+    if (mode === "online") {
+      if (netState !== "playing") { toast("尚未对阵"); return; }
+      const rid = uid + "_" + Date.now();
+      myRematchId = rid;
+      rt.send(onlineRoom, "rematch", { rid });
+      toast("已请求再来一局");
+      return;
+    }
+    if (aiSide === BLACK) { resetBoard(); scheduleAi(); } else resetBoard();
+  }
+  function undo() {
+    if (mode !== "ai" || aiThinking || gameOver || history.length < 2) { toast("无法悔棋"); return; }
+    // 回退到玩家最后一次落子之前（连 AI 的应手一起撤掉）
+    while (history.length) {
+      const m = history.pop(); board[m.y][m.x] = EMPTY;
+      if (m.color !== aiSide) break;
+    }
+    lastMove = history.length ? history[history.length - 1] : null;
+    turn = other(aiSide);
+    draw(); updateStatus();
+  }
+
+  // ── AI ──────────────────────────────────────────────────────────────
+  const PATTERNS = [
+    [/XXXXX/, 10000000],
+    [/\.XXXX\./, 1000000],
+    [/XX\.XX|X\.XXX|XXX\.X/, 120000],
+    [/(#|O)XXXX\.|\.XXXX(#|O)/, 100000],
+    [/\.\.XXX\.|\.XXX\.\./, 50000],
+    [/\.X\.XX\.|\.XX\.X\./, 45000],
+    [/(#|O)XXX\.|\.XXX(#|O)/, 8000],
+    [/\.XX\.\./, 3000],
+    [/(#|O)XX\.|\.XX(#|O)/, 800],
+  ];
+  function lineString(b, x, y, dx, dy, color) {
+    let s = "";
+    for (let i = -4; i <= 4; i++) {
+      if (i === 0) { s += "X"; continue; }
+      const nx = x + dx*i, ny = y + dy*i;
+      if (!inb(nx, ny)) { s += "#"; continue; }
+      const v = b[ny][nx];
+      s += v === EMPTY ? "." : (v === color ? "X" : "O");
+    }
+    return s;
+  }
+  function pointScore(b, x, y, color) {
+    let total = 0;
+    for (const [dx, dy] of DIRS) {
+      const s = lineString(b, x, y, dx, dy, color);
+      for (const [re, val] of PATTERNS) if (re.test(s)) { total += val; break; }
+    }
+    return total;
+  }
+  function candidates(b) {
+    const out = []; let has = false;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (b[y][x] !== EMPTY) { has = true; continue; }
+      let near = false;
+      for (let dy = -2; dy <= 2 && !near; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (inb(nx, ny) && b[ny][nx] !== EMPTY) { near = true; break; }
+      }
+      if (near) out.push([x, y]);
+    }
+    if (!has) return [[7, 7]];
+    return out;
+  }
+  function bestMove(b, color, depth) {
+    const opp = other(color);
+    const cand = candidates(b);
+    if (!cand.length) return [7, 7];
+    const scored = cand.map(([x, y]) => {
+      const atk = pointScore(b, x, y, color);
+      const def = pointScore(b, x, y, opp);
+      return { x, y, atk, def, s: atk * 1.12 + def };
+    });
+    scored.sort((a, b2) => b2.s - a.s);
+    // immediate win
+    if (scored[0].atk >= 10000000) return scored[0];
+    // immediate block
+    const block = scored.find(c => c.def >= 10000000);
+    if (block) return block;
+
+    if (difficulty === "easy") {
+      const pool = scored.slice(0, Math.min(5, scored.length));
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+    if (difficulty === "hard" && depth > 0) {
+      const top = scored.slice(0, Math.min(8, scored.length));
+      let best = top[0], bestVal = -Infinity;
+      for (const m of top) {
+        b[m.y][m.x] = color;
+        // opponent's strongest reply (attack + block)
+        let oppBest = 0;
+        const replies = candidates(b);
+        for (const [rx, ry] of replies) {
+          const v = pointScore(b, rx, ry, opp) * 1.12 + pointScore(b, rx, ry, color);
+          if (v > oppBest) oppBest = v;
+        }
+        b[m.y][m.x] = EMPTY;
+        const val = m.s - oppBest * 0.62;
+        if (val > bestVal) { bestVal = val; best = m; }
+      }
+      return best;
+    }
+    return scored[0];
+  }
+  function scheduleAi() {
+    if (mode !== "ai" || gameOver || turn !== aiSide) return;
+    aiThinking = true; updateStatus();
+    aiTimer = setTimeout(() => {
+      aiThinking = false;
+      if (gameOver || turn !== aiSide) { updateStatus(); return; }
+      const m = bestMove(board, aiSide, 1);
+      place(m.x, m.y, aiSide, false);
+    }, 240 + Math.floor(Math.random() * 160));
+  }
+
+  // ── minimal Phoenix/Supabase Realtime client ────────────────────────
+  class RT {
+    constructor() { this.ws = null; this.ref = 0; this.joined = new Map(); this.presence = new Map(); this.handlers = new Map(); this.hb = null; this.retry = 0; this.closed = false; }
+    connect() {
+      if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) return;
+      this.closed = false;
+      try { this.ws = new WebSocket(SB_WS); } catch { toast("网络不可用"); return; }
+      this.ws.onopen = () => {
+        this.retry = 0;
+        clearInterval(this.hb);
+        this.hb = setInterval(() => this.raw({ topic: "phoenix", event: "phx_heartbeat", payload: {}, ref: "hb" + (++this.ref) }), 25000);
+        for (const [topic, cfg] of this.joined) this.sendJoin(topic, cfg);
+      };
+      this.ws.onmessage = (e) => {
+        let m; try { m = JSON.parse(e.data); } catch { return; }
+        if (m.event === "phx_reply" && m.payload && m.payload.status !== "ok") {
+          // join failed, will retry on reconnect
+        }
+        if (m.event === "presence_state" && m.payload) {
+          for (const [k, v] of Object.entries(m.payload)) this.presence.set(k, (v.metas || [])[0] || {});
+          this.emit(m.topic, "presence");
+        }
+        if (m.event === "presence_diff" && m.payload) {
+          for (const [k, v] of Object.entries(m.payload.joins || {})) this.presence.set(k, (v.metas || [])[0] || {});
+          for (const k of Object.keys(m.payload.leaves || {})) this.presence.delete(k);
+          this.emit(m.topic, "presence");
+        }
+        if (m.event === "broadcast" && m.payload) this.emit(m.topic, m.payload.event, m.payload.payload);
+      };
+      this.ws.onclose = () => {
+        clearInterval(this.hb);
+        if (this.closed) return;
+        this.retry++;
+        setTimeout(() => this.connect(), Math.min(1000 * this.retry, 5000));
+      };
+      this.ws.onerror = () => {};
+    }
+    raw(o) { if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(o)); }
+    sendJoin(topic, cfg) {
+      this.raw({ topic, event: "phx_join", payload: { config: { presence: { key: uid }, broadcast: { self: false } } }, ref: "j" + (++this.ref) });
+      if (cfg && cfg.meta) this.track(topic, cfg.meta);
+    }
+    join(topic, meta) {
+      this.joined.set(topic, { meta });
+      this.presence = new Map();
+      if (this.ws && this.ws.readyState === WebSocket.OPEN) this.sendJoin(topic, { meta });
+      else this.connect();
+    }
+    leave(topic) {
+      this.raw({ topic, event: "phx_leave", payload: {}, ref: "l" + (++this.ref) });
+      this.joined.delete(topic);
+      this.presence = new Map();
+    }
+    track(topic, meta) {
+      this.raw({ topic, event: "presence", payload: { event: "track", payload: meta }, ref: "t" + (++this.ref) });
+    }
+    untrack(topic) {
+      this.raw({ topic, event: "presence", payload: { event: "untrack" }, ref: "u" + (++this.ref) });
+    }
+    send(topic, event, payload) {
+      this.raw({ topic, event: "broadcast", payload: { event, payload }, ref: "b" + (++this.ref) });
+    }
+    on(topic, event, fn) {
+      if (!this.handlers.has(topic)) this.handlers.set(topic, new Map());
+      this.handlers.get(topic).set(event, fn);
+    }
+    emit(topic, event, payload) {
+      const h = this.handlers.get(topic); if (!h) return;
+      const fn = h.get(event); if (fn) fn(payload);
+    }
+  }
+  const rt = new RT();
+
+  // ── online: lobby quick match ───────────────────────────────────────
+  const LOBBY = "realtime:wuziqi:lobby";
+  let pairing = false;
+  let matchDelay = null;
+  function startQuickMatch() {
+    if (mode !== "online") return;
+    cancelOnline();
+    netState = "matching"; matchTopic = LOBBY; pairing = false;
+    rt.join(LOBBY, { uid, name: myName, joinedAt: Date.now(), seeking: true });
+    rt.on(LOBBY, "presence", onLobbyPresence);
+    rt.on(LOBBY, "match", onLobbyMatch);
+    updateStatus(); renderDock();
+    toast("匹配中…");
+  }
+  // 以「最早加入的两人」为规范配对，双方据此推出相同的房间与角色；
+  // 短暂延迟 + match 广播握手，避免先离场的一方让另一方看不到自己。
+  function onLobbyPresence() {
+    if (netState !== "matching" || matchTopic !== LOBBY || pairing) return;
+    const list = [...rt.presence.values()].filter(p => p && p.uid && p.seeking);
+    list.sort((a, b) => (a.joinedAt - b.joinedAt) || a.uid.localeCompare(b.uid));
+    if (list.length < 2 || list[0].uid !== uid) return;
+    const partner = list[1];
+    pairing = true;
+    const pairUids = [uid, partner.uid].sort();
+    const roomSuffix = pairUids.join("_");
+    rt.send(LOBBY, "match", { from: uid, to: partner.uid, room: roomSuffix, name: myName });
+    matchDelay = setTimeout(() => {
+      const myRole = pairUids[0] === uid ? BLACK : WHITE;
+      enterRoom(roomSuffix, myRole, partner.name || "棋友", false);
+    }, 250);
+  }
+  function onLobbyMatch(p) {
+    if (netState !== "matching" || matchTopic !== LOBBY || pairing || !p) return;
+    if (p.to !== uid || !p.room) return;
+    pairing = true;
+    clearTimeout(matchDelay);
+    const pairUids = [uid, p.from].sort();
+    const myRole = pairUids[0] === uid ? BLACK : WHITE;
+    enterRoom(p.room, myRole, p.name || "棋友", false);
+  }
+
+  // ── online: private room ────────────────────────────────────────────
+  function genCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let s = ""; for (let i = 0; i < 5; i++) s += chars[Math.floor(Math.random() * chars.length)];
+    return s;
+  }
+  function createRoom() {
+    if (mode !== "online") return;
+    cancelOnline();
+    const code = genCode();
+    netState = "matching";
+    matchTopic = "realtime:wuziqi:code:" + code;
+    roomCode = code;
+    rt.join(matchTopic, { uid, name: myName, host: true, joinedAt: Date.now() });
+    rt.on(matchTopic, "presence", onCodePresence);
+    updateStatus(); renderDock();
+  }
+  function joinRoom(codeInput) {
+    const code = String(codeInput || "").trim().toUpperCase();
+    if (code.length < 4) { toast("请输入房间码"); return; }
+    if (mode !== "online") return;
+    cancelOnline();
+    netState = "matching";
+    matchTopic = "realtime:wuziqi:code:" + code;
+    roomCode = code;
+    rt.join(matchTopic, { uid, name: myName, host: false, joinedAt: Date.now() });
+    rt.on(matchTopic, "presence", onCodePresence);
+    updateStatus(); renderDock();
+  }
+  function onCodePresence() {
+    if (netState !== "matching" || !matchTopic.startsWith("realtime:wuziqi:code:")) return;
+    const list = [...rt.presence.values()].filter(p => p && p.uid);
+    const me = list.find(p => p.uid === uid);
+    const otherP = list.find(p => p.uid !== uid);
+    if (!me || !otherP) return;
+    const myRole = me.host ? BLACK : WHITE;
+    opponentName = otherP.name || "棋友";
+    enterRoom("code_" + roomCode, myRole, opponentName, roomCode);
+  }
+
+  function enterRoom(suffix, role, oppName, codeVal) {
+    onlineRoom = "realtime:wuziqi:room:" + suffix;
+    onlineRole = role; opponentName = oppName; roomCode = codeVal || "";
+    const prevTopic = matchTopic;
+    if (prevTopic && prevTopic !== onlineRoom) { rt.untrack(prevTopic); rt.leave(prevTopic); }
+    netState = "playing";
+    resetBoard();
+    rt.join(onlineRoom, { uid, name: myName, joinedAt: Date.now() });
+    rt.on(onlineRoom, "presence", onRoomPresence);
+    rt.on(onlineRoom, "move", onNetMove);
+    rt.on(onlineRoom, "rematch", onNetRematch);
+    rt.on(onlineRoom, "rematch_ack", onNetRematchAck);
+    rt.on(onlineRoom, "resign", onNetResign);
+    rt.on(onlineRoom, "over", () => {});
+    updateStatus(); renderDock();
+  }
+  function onRoomPresence() {
+    if (netState !== "playing") return;
+    const list = [...rt.presence.values()].filter(p => p && p.uid);
+    if (!list.some(p => p.uid !== uid) && history.length > 0 && !gameOver) {
+      toast("对手已离开");
+    }
+  }
+  function onNetMove(p) {
+    if (netState !== "playing" || gameOver || !p) return;
+    const expect = other(onlineRole);
+    if (p.color !== expect) return;
+    if (p.seq !== undefined && p.seq !== history.length) return; // 丢包/乱序保护
+    place(p.x, p.y, p.color, true);
+  }
+  function onNetRematch(p) {
+    if (netState !== "playing" || !p || !p.rid) return;
+    if (p.rid === lastHandledRid) return;
+    lastHandledRid = p.rid;
+    rt.send(onlineRoom, "rematch_ack", { rid: p.rid });
+    resetBoard();
+    toast("对局开始");
+  }
+  function onNetRematchAck(p) {
+    if (netState !== "playing" || !p || !p.rid) return;
+    if (p.rid === myRematchId) { pendingRematch = false; resetBoard(); toast("对局开始"); }
+  }
+  function onNetResign() {
+    if (netState !== "playing" || gameOver) return;
+    gameOver = true; winner = onlineRole; draw(); updateStatus();
+    showModal('<div class="result-icon">🎉</div><h2>你赢了</h2><p>对手认输</p><div class="row"><button class="px-btn primary" id="mAgain">再来一局</button><button class="px-btn" id="mClose">关闭</button></div>');
+    document.getElementById("mAgain").onclick = () => { hideModal(); rematch(); };
+    document.getElementById("mClose").onclick = hideModal;
+  }
+  function cancelOnline() {
+    clearTimeout(matchDelay);
+    if (matchTopic) { try { rt.untrack(matchTopic); } catch {} rt.leave(matchTopic); }
+    if (onlineRoom && onlineRoom !== matchTopic) { try { rt.untrack(onlineRoom); } catch {} rt.leave(onlineRoom); }
+    matchTopic = ""; onlineRoom = ""; onlineRole = 0; roomCode = ""; opponentName = "";
+    netState = "idle"; pairing = false; pendingRematch = false;
+  }
+
+  // ── UI ──────────────────────────────────────────────────────────────
+  function updateStatus() {
+    turnDot.classList.toggle("white", turn === WHITE);
+    turnDot.style.visibility = (gameOver || (mode === "online" && netState !== "playing")) ? "hidden" : "visible";
+    let txt = "";
+    if (gameOver) txt = winner === 0 ? "平局" : ((mode === "ai" ? winner !== aiSide : winner === onlineRole) ? "你赢了" : "对手获胜");
+    else if (mode === "ai") {
+      if (aiThinking) txt = "AI 思考中…";
+      else txt = turn === aiSide ? "AI 落子" : "轮到你";
+    } else {
+      if (netState === "matching") txt = roomCode ? "房间 " + roomCode + " · 等待对手" : "匹配中…";
+      else if (netState === "playing") txt = turn === onlineRole ? "轮到你" : "等待 " + (opponentName || "对手");
+      else txt = "未开始";
+    }
+    statusText.textContent = txt;
+    statusMeta.textContent = history.length ? (history.length + " 手") : (mode === "ai" ? "执" + (aiSide === WHITE ? "白" : "黑") : "");
+  }
+  function renderDock() {
+    if (mode === "ai") {
+      dock.innerHTML =
+        '<span class="dock-label">难度</span>' +
+        '<div class="seg">' +
+        '<button class="px-btn ' + (difficulty === "easy" ? "active" : "") + '" data-diff="easy">简单</button>' +
+        '<button class="px-btn ' + (difficulty === "normal" ? "active" : "") + '" data-diff="normal">普通</button>' +
+        '<button class="px-btn ' + (difficulty === "hard" ? "active" : "") + '" data-diff="hard">困难</button>' +
+        '</div><span class="divider"></span>' +
+        '<span class="dock-label">执子</span>' +
+        '<div class="seg">' +
+        '<button class="px-btn ' + (aiSide === WHITE ? "active" : "") + '" data-side="white">先手黑</button>' +
+        '<button class="px-btn ' + (aiSide === BLACK ? "active" : "") + '" data-side="black">后手白</button>' +
+        '</div><span class="divider"></span>' +
+        '<button class="px-btn" id="undoBtn">悔棋</button>' +
+        '<button class="px-btn primary" id="restartBtn">重开</button>';
+      dock.querySelectorAll("[data-diff]").forEach(b => b.onclick = () => { difficulty = b.dataset.diff; renderDock(); });
+      dock.querySelectorAll("[data-side]").forEach(b => b.onclick = () => {
+        const newSide = b.dataset.side === "white" ? WHITE : BLACK;
+        if (newSide === aiSide) return;
+        aiSide = newSide; newAiGame(); renderDock();
+      });
+      document.getElementById("undoBtn").onclick = undo;
+      document.getElementById("restartBtn").onclick = () => { newAiGame(); toast("已重开"); };
+    } else {
+      const playing = netState === "playing";
+      dock.innerHTML =
+        '<div class="row">' +
+        (netState === "matching"
+          ? '<button class="px-btn" id="cancelBtn">取消</button>' + (roomCode ? '<button class="px-btn primary" id="copyCodeBtn">复制房间码</button>' : '')
+          : '<button class="px-btn primary" id="quickBtn">' + (playing ? "重新匹配" : "快速匹配") + '</button>') +
+        '<span class="divider"></span>' +
+        '<input class="room-input" id="roomCodeInput" placeholder="房间码" maxlength="5" ' + (netState === "matching" ? "disabled" : "") + ' />' +
+        '<button class="px-btn" id="createBtn" ' + (netState === "matching" ? "disabled" : "") + '>开房</button>' +
+        '<button class="px-btn" id="joinBtn" ' + (netState === "matching" ? "disabled" : "") + '>加入</button>' +
+        '</div>' +
+        (playing ? '<div class="row"><button class="px-btn" id="resignBtn">认输</button><button class="px-btn primary" id="rematchBtn">再来一局</button><button class="px-btn" id="quitBtn">退出</button></div>' : '');
+      const q = document.getElementById("quickBtn"); if (q) q.onclick = startQuickMatch;
+      const c = document.getElementById("cancelBtn"); if (c) c.onclick = () => { cancelOnline(); resetBoard(); renderDock(); updateStatus(); toast("已取消"); };
+      const cc = document.getElementById("copyCodeBtn"); if (cc) cc.onclick = () => {
+        const url = location.origin + location.pathname + "?room=" + roomCode;
+        (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast("链接已复制")).catch(() => toast("房间码 " + roomCode));
+      };
+      document.getElementById("createBtn").onclick = createRoom;
+      document.getElementById("joinBtn").onclick = () => joinRoom(document.getElementById("roomCodeInput").value);
+      const rb = document.getElementById("resignBtn"); if (rb) rb.onclick = () => { rt.send(onlineRoom, "resign", {}); gameOver = true; winner = other(onlineRole); draw(); updateStatus(); onGameEnd(); };
+      const rm = document.getElementById("rematchBtn"); if (rm) rm.onclick = rematch;
+      const qt = document.getElementById("quitBtn"); if (qt) qt.onclick = () => { cancelOnline(); resetBoard(); renderDock(); updateStatus(); };
+    }
+  }
+  function newAiGame() { cancelOnline(); resetBoard(); if (aiSide === BLACK) scheduleAi(); }
+
+  document.getElementById("modeAiBtn").onclick = () => {
+    if (mode === "ai") return;
+    mode = "ai"; cancelOnline(); resetBoard();
+    document.getElementById("modeAiBtn").classList.add("active");
+    document.getElementById("modeOnlineBtn").classList.remove("active");
+    renderDock(); updateStatus();
+  };
+  document.getElementById("modeOnlineBtn").onclick = () => {
+    if (mode === "online") return;
+    mode = "online"; clearTimeout(aiTimer); aiThinking = false; resetBoard();
+    document.getElementById("modeOnlineBtn").classList.add("active");
+    document.getElementById("modeAiBtn").classList.remove("active");
+    renderDock(); updateStatus();
+  };
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (!canPlay()) return;
+    const rect = canvas.getBoundingClientRect();
+    const px = (e.clientX - rect.left) * (cssSize / rect.width);
+    const py = (e.clientY - rect.top) * (cssSize / rect.height);
+    const x = Math.round((px - pad) / cell);
+    const y = Math.round((py - pad) / cell);
+    if (!inb(x, y)) return;
+    if (Math.hypot(px - (pad + x*cell), py - (pad + y*cell)) > cell * 0.55) return;
+    place(x, y, mode === "ai" ? other(aiSide) : onlineRole, false);
+  });
+
+  window.addEventListener("resize", resize);
+
+  // init
+  resize(); renderDock(); updateStatus();
+  // support ?room=CODE deep link
+  const params = new URLSearchParams(location.search);
+  const roomParam = (params.get("room") || "").trim().toUpperCase();
+  if (roomParam.length >= 4) {
+    mode = "online";
+    document.getElementById("modeOnlineBtn").classList.add("active");
+    document.getElementById("modeAiBtn").classList.remove("active");
+    renderDock(); updateStatus();
+    joinRoom(roomParam);
+  }
+})();
+</script>
+</body>
+</html>
