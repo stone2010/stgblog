@@ -3,210 +3,296 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>五子棋</title>
+  <title>五子棋 · 棋逢对手</title>
   <style>
     :root {
-      --wood-dark: #4a2511;
-      --wood-mid: #7c3f1d;
-      --wood-light: #b86b35;
-      --parchment: #f7e3bc;
-      --parchment-dark: #e6c68e;
-      --ink: #3b1d0a;
-      --ink-muted: #6e4427;
-      --gold: #fbbf24;
+      --bg: #f3eee4;
+      --surface: #fbf9f5;
+      --surface-2: #ece6da;
+      --ink: #2a2520;
+      --ink-soft: #5c5349;
+      --ink-muted: #8f8477;
+      --line: rgba(42, 37, 32, .11);
+      --line-strong: rgba(42, 37, 32, .24);
+      --seal: #b5382b;
+      --seal-dark: #962b20;
+      --green: #3d7a52;
+      --amber: #a46822;
+      --serif: "Songti SC", "STSong", "SimSun", "Noto Serif SC", "Source Han Serif SC", serif;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
       width: 100%; height: 100%; height: 100dvh; overflow: hidden;
-      background: radial-gradient(ellipse at 50% 30%, #1b2140 0%, #0b1026 70%, #070a1a 100%);
-      color: var(--ink);
-      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg); color: var(--ink);
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
       user-select: none; -webkit-user-select: none;
     }
+    body::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .26;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.30 0 0 0 .12 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+    .watermark {
+      position: fixed; right: -24px; bottom: -90px; z-index: 0; pointer-events: none;
+      font-family: var(--serif); font-size: 340px; line-height: 1; color: rgba(42, 37, 32, .035);
+    }
+
     .app {
-      position: relative; width: 100%; height: 100%;
-      display: flex; flex-direction: column; align-items: center;
-      padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));
-      gap: 8px;
-    }
-    .pixel-box {
-      background: var(--parchment);
-      border: 3px solid var(--wood-dark);
-      box-shadow: inset 0 0 0 3px var(--wood-light), inset 0 0 0 5px var(--wood-mid), 0 5px 0 rgba(0,0,0,.32);
-      border-radius: 6px;
+      position: relative; z-index: 1; width: 100%; height: 100%;
+      max-width: 620px; margin: 0 auto;
+      display: flex; flex-direction: column;
+      padding: calc(16px + env(safe-area-inset-top)) 20px calc(14px + env(safe-area-inset-bottom));
     }
 
-    /* Top bar */
-    .topbar {
-      width: min(100%, 620px); display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; flex: 0 0 auto;
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: 0 0 auto; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { font-family: var(--serif); font-weight: 700; font-size: 30px; letter-spacing: .2em; color: var(--ink); line-height: 1; }
+    .seal-stamp {
+      width: 26px; height: 26px; border-radius: 4px; background: var(--seal);
+      color: #fbf7ef; font-family: var(--serif); font-size: 17px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      transform: rotate(-5deg); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.45); opacity: .94; margin-top: 2px;
     }
-    .brand {
-      font-size: 1.12rem; font-weight: 800; letter-spacing: .1em; color: var(--parchment);
-      text-shadow: 0 2px 0 var(--wood-dark), 0 0 12px rgba(251,191,36,.25);
-      display: flex; align-items: center; gap: 7px;
+    .tabs { display: flex; gap: 22px; }
+    .tabs button {
+      position: relative; border: 0; background: none; cursor: pointer; padding: 8px 0;
+      font-family: inherit; font-size: 15px; letter-spacing: .12em; color: var(--ink-muted); font-weight: 600;
+      display: flex; align-items: center; gap: 5px;
     }
-    .brand .stone-mark {
-      width: 16px; height: 16px; border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #6b6b6b, #111 65%);
-      box-shadow: 0 1px 0 #000;
+    .tabs button.active { color: var(--ink); }
+    .tabs button.active::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--seal); border-radius: 1px; }
+    .online-badge {
+      font-size: 11px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+      background: var(--surface-2); color: var(--ink-soft); display: inline-flex; align-items: center; justify-content: center; letter-spacing: 0;
     }
-    .mode-switch { display: flex; gap: 4px; background: rgba(74,37,17,.85); padding: 3px; border-radius: 6px; border: 2px solid var(--wood-light); }
-    .mode-switch button {
-      border: 0; background: transparent; color: var(--parchment-dark);
-      font-size: .82rem; font-weight: 700; padding: 5px 13px; border-radius: 4px; cursor: pointer;
-    }
-    .mode-switch button.active { background: var(--parchment); color: var(--wood-dark); }
+    .tabs button.active .online-badge { background: rgba(181,56,43,.12); color: var(--seal); }
 
-    /* Status */
     .status-bar {
-      width: min(100%, 620px); flex: 0 0 auto;
-      padding: 6px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      font-size: .8rem; font-weight: 700; color: var(--ink); min-height: 34px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 2px 10px; border-bottom: 1px solid var(--line); flex: 0 0 auto; margin-top: 4px;
     }
-    .status-left { display: flex; align-items: center; gap: 8px; }
-    .turn-dot {
-      width: 14px; height: 14px; border-radius: 50%; flex: 0 0 auto;
-      background: radial-gradient(circle at 35% 30%, #6b6b6b, #111 65%);
-      box-shadow: 0 1px 0 #000;
-    }
-    .turn-dot.white { background: radial-gradient(circle at 35% 30%, #fff, #d8d2c4 70%); }
-    .status-meta { color: var(--ink-muted); font-size: .72rem; font-weight: 600; }
+    .status-left { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600; }
+    .turn-stone { width: 14px; height: 14px; border-radius: 50%; flex: 0 0 auto; }
+    .turn-stone.b { background: radial-gradient(circle at 35% 30%, #5c5c5c, #141414 70%); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+    .turn-stone.w { background: radial-gradient(circle at 35% 30%, #fff, #dcd5c7 75%); box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+    .status-meta { font-size: 12px; color: var(--ink-muted); letter-spacing: .03em; }
 
-    /* Board */
-    .board-wrap { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-height: 0; width: 100%; }
+    .stage { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 14px 0; }
     .board-frame {
-      padding: 8px; position: relative; line-height: 0; flex: 0 0 auto;
-      background: linear-gradient(150deg, #e4b471, #c9924f);
+      padding: 9px; border-radius: 7px; line-height: 0; flex: 0 0 auto;
+      background: linear-gradient(145deg, #9e6c3c 0%, #875829 55%, #764a20 100%);
+      box-shadow: 0 18px 38px rgba(64, 40, 18, .17), 0 3px 8px rgba(64, 40, 18, .12), inset 0 1px 0 rgba(255,255,255,.22);
     }
-    #board { display: block; border-radius: 2px; touch-action: manipulation; cursor: pointer; }
+    #board { display: block; border-radius: 3px; touch-action: manipulation; cursor: pointer; }
 
-    /* Dock */
+    .lobby {
+      width: 100%; max-height: 100%; display: flex; flex-direction: column;
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+      box-shadow: 0 12px 30px rgba(60, 44, 24, .06); overflow: hidden;
+    }
+    .lobby-head { padding: 18px 20px 14px; border-bottom: 1px solid var(--line); flex: 0 0 auto; }
+    .lobby-title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .lobby-title { font-family: var(--serif); font-size: 20px; font-weight: 700; letter-spacing: .14em; display: flex; align-items: center; gap: 8px; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(61,122,82,.12); }
+    .live-dot.off { background: var(--amber); box-shadow: 0 0 0 3px rgba(164,104,34,.12); }
+    .conn-text { font-size: 12px; color: var(--ink-muted); font-weight: 400; }
+    .me-row { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--ink-soft); }
+    .name-wrap { display: inline-flex; align-items: center; gap: 7px; }
+    .name-input {
+      border: 1px solid var(--line-strong); background: #fff; color: var(--ink); border-radius: 4px;
+      font-family: inherit; font-size: 13px; padding: 3px 8px; width: 120px; outline: none;
+    }
+    .link-btn { border: 0; background: none; color: var(--seal); font-family: inherit; font-size: 12px; cursor: pointer; padding: 2px 4px; }
+    .lobby-list { flex: 1 1 auto; overflow-y: auto; padding: 4px 20px 8px; min-height: 120px; }
+    .lobby-list::-webkit-scrollbar { width: 5px; }
+    .lobby-list::-webkit-scrollbar-thumb { background: rgba(42,37,32,.15); border-radius: 3px; }
+    .p-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(42,37,32,.06); }
+    .p-row:last-child { border-bottom: 0; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; flex: 0 0 auto; }
+    .avatar.b { background: radial-gradient(circle at 34% 30%, #5e5e5e, #1c1c1c 68%); box-shadow: 0 2px 5px rgba(0,0,0,.2); }
+    .avatar.w { background: radial-gradient(circle at 34% 30%, #fff, #e2dccf 72%); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12), 0 2px 4px rgba(0,0,0,.1); }
+    .p-info { flex: 1 1 auto; min-width: 0; }
+    .p-name { font-size: 14px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tag { font-size: 11px; padding: 3px 9px; border-radius: 11px; white-space: nowrap; flex: 0 0 auto; }
+    .tag.idle { background: #e9f2ec; color: var(--green); }
+    .tag.ai { background: #f7eedd; color: var(--amber); }
+    .tag.playing { background: #eeeae2; color: var(--ink-muted); }
+    .tag.inviting { background: #f9e9e6; color: var(--seal); }
+    .empty-state { text-align: center; padding: 34px 16px; color: var(--ink-muted); }
+    .empty-state .big { font-family: var(--serif); font-size: 17px; color: var(--ink-soft); letter-spacing: .1em; margin-bottom: 8px; }
+    .empty-state p { font-size: 12px; line-height: 1.6; margin-bottom: 14px; }
+
     .dock {
-      width: min(100%, 620px); flex: 0 0 auto; padding: 8px 10px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 9px 12px;
+      padding-top: 11px; border-top: 1px solid var(--line); min-height: 56px;
     }
-    .px-btn {
-      border: 2px solid var(--wood-dark); background: var(--parchment-dark); color: var(--ink);
-      font-family: inherit; font-size: .78rem; font-weight: 800; padding: 7px 11px; border-radius: 4px;
-      cursor: pointer; box-shadow: 0 2px 0 var(--wood-mid); transition: transform .08s, background .12s;
+    .btn {
+      border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+      font-family: inherit; font-size: 13px; font-weight: 500; letter-spacing: .04em;
+      padding: 8px 15px; border-radius: 6px; cursor: pointer; transition: background .15s, opacity .15s;
     }
-    .px-btn:active { transform: translateY(2px); box-shadow: 0 0 0 var(--wood-mid); }
-    .px-btn.active { background: var(--wood-mid); color: var(--parchment); border-color: var(--wood-dark); }
-    .px-btn.primary { background: #2e7d46; color: #fff; border-color: #194b2a; box-shadow: 0 2px 0 #194b2a; }
-    .px-btn.primary:active { box-shadow: none; }
-    .px-btn:disabled { opacity: .45; cursor: default; }
-    .seg { display: flex; gap: 3px; }
-    .seg .px-btn { padding: 7px 9px; }
-    .dock-label { font-size: .7rem; color: var(--ink-muted); font-weight: 700; }
-    .room-input {
-      width: 78px; border: 2px solid var(--wood-dark); border-radius: 4px; padding: 6px 8px;
-      font-family: inherit; font-size: .82rem; font-weight: 800; letter-spacing: .12em;
-      text-transform: uppercase; background: #fff6e2; color: var(--ink); text-align: center;
-    }
-    .divider { width: 1px; height: 24px; background: var(--wood-light); margin: 0 2px; }
-    .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    .btn:hover { background: var(--surface-2); }
+    .btn:disabled { opacity: .42; cursor: default; }
+    .btn-ink { background: var(--ink); border-color: var(--ink); color: #f8f4ec; }
+    .btn-ink:hover { background: #3e3730; }
+    .btn-seal { background: var(--seal); border-color: var(--seal); color: #fff; }
+    .btn-seal:hover { background: var(--seal-dark); }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+    .btn-ghost { border-color: transparent; background: transparent; color: var(--ink-soft); }
+    .btn-ghost:hover { background: var(--surface-2); }
+    .seg { display: inline-flex; background: var(--surface-2); border-radius: 8px; padding: 3px; gap: 2px; }
+    .seg button { border: 0; background: transparent; font-family: inherit; font-size: 13px; color: var(--ink-soft); padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+    .seg button.active { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.09); }
+    .dock-label { font-size: 12px; color: var(--ink-muted); }
+    .dock-group { display: flex; align-items: center; gap: 7px; }
+    .dock-tip { font-size: 12px; color: var(--ink-muted); text-align: center; line-height: 1.5; }
 
-    /* Overlay */
     .overlay {
-      position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center;
-      background: rgba(7,10,26,.72); padding: 18px;
+      position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center;
+      background: rgba(34, 28, 22, .36); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); padding: 20px;
     }
     .overlay.open { display: flex; }
-    .modal { width: min(100%, 360px); padding: 20px 18px 18px; text-align: center; }
-    .modal h2 { font-size: 1.15rem; font-weight: 800; color: var(--wood-dark); margin-bottom: 6px; }
-    .modal p { font-size: .8rem; color: var(--ink-muted); line-height: 1.5; margin-bottom: 14px; }
-    .modal .row { margin-top: 10px; }
-    .result-icon { font-size: 2.2rem; line-height: 1; margin-bottom: 8px; }
-
-    /* Toast */
-    .toast {
-      position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(10px);
-      z-index: 40; background: var(--wood-dark); color: var(--parchment); border: 2px solid var(--wood-light);
-      padding: 8px 16px; border-radius: 5px; font-size: .8rem; font-weight: 700;
-      opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; white-space: nowrap;
+    .modal {
+      width: min(100%, 350px); background: var(--surface); border: 1px solid rgba(255,255,255,.6);
+      border-radius: 14px; padding: 26px 24px 20px; text-align: center;
+      box-shadow: 0 26px 64px rgba(30, 22, 15, .24); animation: pop .2s ease-out;
     }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+    .duel-motif { display: flex; justify-content: center; align-items: center; height: 40px; margin-bottom: 12px; }
+    .duel-motif i { width: 38px; height: 38px; border-radius: 50%; display: block; }
+    .duel-motif i.b { background: radial-gradient(circle at 34% 30%, #5e5e5e, #161616 70%); box-shadow: 0 4px 10px rgba(0,0,0,.25); z-index: 1; }
+    .duel-motif i.w { background: radial-gradient(circle at 34% 30%, #fff, #e3dccf 72%); box-shadow: inset 0 0 0 1px rgba(0,0,0,.1), 0 4px 10px rgba(0,0,0,.12); }
+    .duel-motif i.b + i.w, .duel-motif i.w + i.b { margin-left: -7px; }
+    .modal h2 { font-family: var(--serif); font-size: 22px; letter-spacing: .14em; color: var(--ink); margin-bottom: 10px; font-weight: 700; }
+    .modal .desc { font-size: 14px; color: var(--ink-soft); line-height: 1.6; margin-bottom: 4px; }
+    .modal .desc b { color: var(--ink); font-weight: 700; }
+    .modal .sub { font-size: 12px; color: var(--ink-muted); margin-bottom: 18px; }
+    .modal-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+    .modal-actions .btn { width: 100%; padding: 11px 14px; font-size: 14px; border-radius: 7px; }
+    .btn-block {
+      border: 0; background: transparent; color: var(--ink-muted); font-family: inherit; font-size: 12px;
+      padding: 7px 6px; cursor: pointer; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      line-height: 1.4; white-space: normal;
+    }
+    .btn-block:hover { background: var(--surface-2); color: var(--ink-soft); }
+    .row-center { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
+    .row-center .btn { flex: 1; padding: 10px; }
+
+    .toast {
+      position: fixed; left: 50%; bottom: calc(32px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(8px);
+      z-index: 60; background: var(--ink); color: #f6f1e8; padding: 9px 18px; border-radius: 999px;
+      font-size: 13px; letter-spacing: .03em; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+      white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,.2); max-width: 90vw; overflow: hidden; text-overflow: ellipsis;
+    }
+    .toast.show { opacity: .96; transform: translateX(-50%) translateY(0); }
+
+    [hidden] { display: none !important; }
 
     @media (max-width: 480px) {
-      .brand { font-size: 1rem; }
-      .status-meta { font-size: .68rem; }
-      .px-btn { padding: 6px 9px; font-size: .74rem; }
-      .seg .px-btn { padding: 6px 7px; }
-      .dock { gap: 5px; padding: 7px 8px; }
+      .app { padding: calc(14px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom)); }
+      .brand h1 { font-size: 25px; letter-spacing: .16em; }
+      .seal-stamp { width: 23px; height: 23px; font-size: 15px; }
+      .tabs { gap: 14px; }
+      .tabs button { font-size: 14px; letter-spacing: .05em; }
+      .stage { padding: 10px 0; }
+      .lobby-head { padding: 14px 15px 11px; }
+      .lobby-list { padding: 2px 15px 6px; }
+      .dock { gap: 8px 10px; padding-top: 9px; }
+      .seg button { padding: 6px 10px; font-size: 12px; }
+      .btn { padding: 7px 12px; font-size: 12px; }
+      .dock-label { display: none; }
     }
   </style>
 </head>
 <body>
+<div class="watermark">棋</div>
 <div class="app">
   <header class="topbar">
-    <div class="brand"><span class="stone-mark"></span>五子棋</div>
-    <div class="mode-switch">
-      <button id="modeAiBtn" class="active">人机</button>
-      <button id="modeOnlineBtn">联机</button>
+    <div class="brand">
+      <h1>五子棋</h1>
+      <span class="seal-stamp">弈</span>
     </div>
+    <nav class="tabs">
+      <button id="modeAiBtn" class="active">人机</button>
+      <button id="modeOnlineBtn">对弈大厅<span class="online-badge" id="onlineBadge" style="display:none">0</span></button>
+    </nav>
   </header>
 
-  <div class="status-bar pixel-box" id="statusBar">
-    <div class="status-left"><span class="turn-dot" id="turnDot"></span><span id="statusText">黑棋先手</span></div>
+  <div class="status-bar">
+    <div class="status-left"><span class="turn-stone b" id="turnStone"></span><span id="statusText">黑棋先行</span></div>
     <span class="status-meta" id="statusMeta"></span>
   </div>
 
-  <div class="board-wrap">
-    <div class="board-frame pixel-box" id="boardFrame">
+  <main class="stage" id="boardStage">
+    <div class="board-frame">
       <canvas id="board"></canvas>
     </div>
-  </div>
+  </main>
 
-  <footer class="dock pixel-box" id="dock"></footer>
+  <main class="stage" id="lobbyStage" hidden>
+    <section class="lobby">
+      <div class="lobby-head">
+        <div class="lobby-title-row">
+          <div class="lobby-title"><span class="live-dot off" id="liveDot"></span>棋友大厅</div>
+          <span class="conn-text" id="connText">正在连接…</span>
+        </div>
+        <div class="me-row">
+          <div class="name-wrap" id="meNameWrap"></div>
+          <span id="meStatusHint" style="font-size:12px;color:var(--ink-muted)">空闲</span>
+        </div>
+      </div>
+      <div class="lobby-list" id="lobbyList"></div>
+    </section>
+  </main>
+
+  <footer class="dock" id="dock"></footer>
 </div>
 
 <div class="overlay" id="overlay">
-  <div class="modal pixel-box" id="modalBox"></div>
+  <div class="modal" id="modalBox"></div>
 </div>
 <div class="toast" id="toast"></div>
 
 <script>
 (() => {
   "use strict";
-  const N = 15;
-  const EMPTY = 0, BLACK = 1, WHITE = 2;
+  const N = 15, EMPTY = 0, BLACK = 1, WHITE = 2;
   const SB_WS = "wss://dbtdguasdbmlzpodfeht.supabase.co/realtime/v1/websocket?apikey=sb_publishable_skyyIapm1MfIpT5R5NcleQ_-reVf604&vsn=1.0.0";
+  const LOBBY = "realtime:wuziqi:lobby";
+  const BLOCK_KEY = "wuziqi_invite_blocks";
   const DIRS = [[1,0],[0,1],[1,1],[1,-1]];
 
-  // ── identity ────────────────────────────────────────────────────────
-  const uid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)) + "";
+  // ── 身份 ────────────────────────────────────────────────────────────
+  const uid = (crypto.randomUUID ? crypto.randomUUID() : "u" + String(Math.random()).slice(2));
+  const sessionStart = Date.now();
   let myName = "";
   try { myName = localStorage.getItem("wuziqi_name") || ""; } catch {}
   if (!myName) {
-    myName = "棋手" + String(Math.floor(1000 + Math.random() * 9000));
+    myName = "棋友" + String(Math.floor(1000 + Math.random() * 9000));
     try { localStorage.setItem("wuziqi_name", myName); } catch {}
   }
+  let blocks = {};
+  try { blocks = JSON.parse(localStorage.getItem(BLOCK_KEY) || "{}") || {}; } catch { blocks = {}; }
+  const nowMs = Date.now();
+  for (const k of Object.keys(blocks)) if (!blocks[k] || blocks[k] < nowMs) delete blocks[k];
+  function saveBlocks() { try { localStorage.setItem(BLOCK_KEY, JSON.stringify(blocks)); } catch {} }
 
-  // ── state ───────────────────────────────────────────────────────────
-  let mode = "ai";                 // "ai" | "online"
-  let difficulty = "normal";       // easy | normal | hard
-  let aiSide = WHITE;              // side the AI plays
+  // ── 状态 ────────────────────────────────────────────────────────────
+  let mode = "ai";
+  let difficulty = "normal";
+  let aiSide = WHITE;
   let board = emptyBoard();
   let turn = BLACK;
   let history = [];
-  let gameOver = false;
-  let winner = 0;
-  let winLine = [];
-  let lastMove = null;
-  let aiThinking = false;
-  let aiTimer = null;
+  let gameOver = false, winner = 0, winLine = [], lastMove = null;
+  let aiThinking = false, aiTimer = null;
 
-  // online state
-  let netState = "idle";           // idle | connecting | matching | playing
-  let onlineRole = 0;              // my color in online game
-  let onlineRoom = "";             // room topic suffix
-  let roomCode = "";               // display code
-  let opponentName = "";
-  let pendingRematch = false;
-  let myRematchId = "";
-  let lastHandledRid = "";
-  let matchTopic = "";
+  let netState = "idle";
+  let onlineRoom = "", onlineRole = 0, opponentName = "", opponentUid = "";
+  let opponentSeen = false, myRematchId = "", lastRematchRid = "";
+  let sentInvite = null;      // {id, toUid, toName, room, timer}
+  let incomingInvite = null;  // {id, fromUid, fromName, room}
+  let editingName = false;
 
   function emptyBoard() { return Array.from({ length: N }, () => new Array(N).fill(EMPTY)); }
   function other(c) { return c === BLACK ? WHITE : BLACK; }
@@ -214,96 +300,78 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
 
   // ── DOM ─────────────────────────────────────────────────────────────
-  const canvas = document.getElementById("board");
-  const ctx = canvas.getContext("2d");
-  const boardFrame = document.getElementById("boardFrame");
-  const dock = document.getElementById("dock");
-  const statusText = document.getElementById("statusText");
-  const statusMeta = document.getElementById("statusMeta");
-  const turnDot = document.getElementById("turnDot");
-  const overlay = document.getElementById("overlay");
-  const modalBox = document.getElementById("modalBox");
-  const toastEl = document.getElementById("toast");
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("board"), ctx = canvas.getContext("2d");
+  const boardStage = $("boardStage"), lobbyStage = $("lobbyStage");
+  const dock = $("dock"), statusText = $("statusText"), statusMeta = $("statusMeta"), turnStone = $("turnStone");
+  const overlay = $("overlay"), modalBox = $("modalBox"), toastEl = $("toast"), lobbyList = $("lobbyList");
   let toastTimer = null;
   function toast(msg) {
     toastEl.textContent = msg; toastEl.classList.add("show");
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1900);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2100);
   }
   function showModal(html) { modalBox.innerHTML = html; overlay.classList.add("open"); }
   function hideModal() { overlay.classList.remove("open"); }
 
-  // ── board rendering ─────────────────────────────────────────────────
+  // ── 棋盘绘制 ────────────────────────────────────────────────────────
   let cssSize = 300, pad = 0, cell = 0, dpr = 1;
   function resize() {
-    const availW = Math.max(200, window.innerWidth - 24 - 22);
-    const topH = 44 + 12, statusH = 34 + 8, dockH = 74;
-    const availH = Math.max(200, window.innerHeight - 20 - topH - statusH - dockH - 16 - 22);
-    cssSize = Math.floor(Math.min(availW, availH, 620));
+    if (boardStage.hidden) return;
+    const availW = Math.max(200, window.innerWidth - 40 - 24);
+    const topH = 44 + 12, statusH = 38 + 8, dockH = 66;
+    const availH = Math.max(200, window.innerHeight - 30 - topH - statusH - dockH - 30 - 26);
+    cssSize = Math.floor(Math.min(availW, availH, 590));
     dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    canvas.style.width = cssSize + "px";
-    canvas.style.height = cssSize + "px";
-    canvas.width = Math.round(cssSize * dpr);
-    canvas.height = Math.round(cssSize * dpr);
-    pad = cssSize * 0.065;
-    cell = (cssSize - pad * 2) / (N - 1);
+    canvas.style.width = cssSize + "px"; canvas.style.height = cssSize + "px";
+    canvas.width = Math.round(cssSize * dpr); canvas.height = Math.round(cssSize * dpr);
+    pad = cssSize * 0.066; cell = (cssSize - pad * 2) / (N - 1);
     draw();
   }
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // wood background
     const g = ctx.createLinearGradient(0, 0, cssSize, cssSize);
-    g.addColorStop(0, "#f0cc8f"); g.addColorStop(0.5, "#e4b470"); g.addColorStop(1, "#d5a15e");
+    g.addColorStop(0, "#ecc389"); g.addColorStop(0.55, "#e3b476"); g.addColorStop(1, "#d6a260");
     ctx.fillStyle = g; ctx.fillRect(0, 0, cssSize, cssSize);
-    // subtle grain
-    ctx.strokeStyle = "rgba(120,68,25,.055)"; ctx.lineWidth = 1;
-    for (let i = 0; i < cssSize; i += 7) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(cssSize, i); ctx.stroke(); }
-    // grid
-    ctx.strokeStyle = "#6b3f1d"; ctx.lineWidth = 1.1;
+    ctx.strokeStyle = "rgba(118,68,24,.045)"; ctx.lineWidth = 1;
+    for (let i = 0; i < cssSize; i += 6) { ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(cssSize, i); ctx.stroke(); }
+    ctx.strokeStyle = "#5e3b1d"; ctx.lineWidth = Math.max(1, cssSize / 600);
     for (let i = 0; i < N; i++) {
       const p = pad + i * cell;
       ctx.beginPath(); ctx.moveTo(pad, p); ctx.lineTo(cssSize - pad, p); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(p, pad); ctx.lineTo(p, cssSize - pad); ctx.stroke();
     }
-    // star points
-    ctx.fillStyle = "#5a3316";
+    ctx.strokeStyle = "#4d2f16"; ctx.lineWidth = Math.max(1.4, cssSize / 380);
+    ctx.strokeRect(pad, pad, cssSize - pad * 2, cssSize - pad * 2);
+    ctx.fillStyle = "#4d2f16";
     for (const [sx, sy] of [[3,3],[3,11],[11,3],[11,11],[7,7]]) {
       ctx.beginPath(); ctx.arc(pad + sx*cell, pad + sy*cell, Math.max(2.2, cell*0.11), 0, Math.PI*2); ctx.fill();
     }
-    // win line
     if (winLine.length >= 2) {
-      ctx.save(); ctx.strokeStyle = "rgba(220,60,40,.8)"; ctx.lineWidth = Math.max(3, cell*0.2);
-      ctx.lineCap = "round";
+      ctx.save(); ctx.strokeStyle = "rgba(181,56,43,.85)"; ctx.lineWidth = Math.max(3, cell*0.18); ctx.lineCap = "round";
       ctx.beginPath();
-      winLine.forEach((p, i) => {
-        const px = pad + p[0]*cell, py = pad + p[1]*cell;
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      });
+      winLine.forEach((p, i) => { const px = pad + p[0]*cell, py = pad + p[1]*cell; if (!i) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
       ctx.stroke(); ctx.restore();
     }
-    // stones
     const r = cell * 0.45;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const v = board[y][x];
-      if (!v) continue;
+      const v = board[y][x]; if (!v) continue;
       const px = pad + x*cell, py = pad + y*cell;
       ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = r*0.35; ctx.shadowOffsetY = r*0.14;
+      ctx.shadowColor = "rgba(50,28,10,.32)"; ctx.shadowBlur = r*0.38; ctx.shadowOffsetY = r*0.16;
       const sg = ctx.createRadialGradient(px - r*0.35, py - r*0.35, r*0.1, px, py, r);
-      if (v === BLACK) { sg.addColorStop(0, "#666"); sg.addColorStop(0.45, "#222"); sg.addColorStop(1, "#050505"); }
-      else { sg.addColorStop(0, "#ffffff"); sg.addColorStop(0.7, "#efe9db"); sg.addColorStop(1, "#c9c1b0"); }
+      if (v === BLACK) { sg.addColorStop(0, "#5e5e5e"); sg.addColorStop(0.45, "#222"); sg.addColorStop(1, "#060606"); }
+      else { sg.addColorStop(0, "#ffffff"); sg.addColorStop(0.7, "#f1ece0"); sg.addColorStop(1, "#cdc4b2"); }
       ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI*2); ctx.fill();
       ctx.restore();
     }
-    // last move marker
     if (lastMove) {
       const px = pad + lastMove.x*cell, py = pad + lastMove.y*cell;
-      ctx.strokeStyle = lastMove.color === BLACK ? "#fbbf24" : "#c0392b";
-      ctx.lineWidth = Math.max(1.6, cell*0.09);
-      ctx.beginPath(); ctx.arc(px, py, r*0.38, 0, Math.PI*2); ctx.stroke();
+      ctx.fillStyle = lastMove.color === BLACK ? "#f3d28a" : "#b5382b";
+      ctx.beginPath(); ctx.arc(px, py, Math.max(2, r*0.18), 0, Math.PI*2); ctx.fill();
     }
   }
 
-  // ── rules ───────────────────────────────────────────────────────────
+  // ── 规则 ────────────────────────────────────────────────────────────
   function checkWin(x, y, color) {
     for (const [dx, dy] of DIRS) {
       const line = [[x, y]];
@@ -333,64 +401,56 @@
     history.push({ x, y, color });
     lastMove = { x, y, color };
     const wl = checkWin(x, y, color);
-    if (wl) { gameOver = true; winner = color; winLine = wl; draw(); updateStatus(); onGameEnd(); return true; }
-    if (history.length === N * N) { gameOver = true; winner = 0; draw(); updateStatus(); onGameEnd(); return true; }
+    if (wl) { gameOver = true; winner = color; winLine = wl; draw(); refreshUI(); onGameEnd(); return true; }
+    if (history.length === N * N) { gameOver = true; winner = 0; draw(); refreshUI(); onGameEnd(); return true; }
     turn = other(color);
-    draw(); updateStatus();
+    draw(); refreshUI();
     if (mode === "online" && !fromNet) rt.send(onlineRoom, "move", { x, y, color, seq: history.length - 1 });
     if (mode === "ai" && turn === aiSide) scheduleAi();
     return true;
   }
   function onGameEnd() {
-    if (mode === "online") { pendingRematch = false; rt.send(onlineRoom, "over", { winner }); }
-    let title, desc;
-    if (winner === 0) { title = "平局"; desc = "棋盘已满"; }
-    else if (mode === "ai") {
-      title = winner === aiSide ? "AI 获胜" : "你赢了";
-      desc = "";
-    } else {
-      title = winner === onlineRole ? "你赢了" : "对手获胜";
-      desc = "";
-    }
+    syncPresence();
     setTimeout(() => {
+      let title, sub = "", iconWhite = winner === WHITE;
+      if (winner === 0) { title = "和棋"; sub = "势均力敌"; }
+      else if (mode === "ai") { title = winner !== aiSide ? "你赢了" : "惜败一筹"; }
+      else { title = winner === onlineRole ? "你赢了" : "对手获胜"; sub = opponentName ? "对手：" + opponentName : ""; }
       showModal(
-        '<div class="result-icon">' + (winner === 0 ? "🤝" : ((mode === "ai" ? winner !== aiSide : winner === onlineRole) ? "🎉" : "🍂")) + '</div>' +
-        '<h2>' + title + '</h2>' +
-        (desc ? '<p>' + desc + '</p>' : '') +
-        '<div class="row"><button class="px-btn primary" id="mAgain">再来一局</button>' +
-        '<button class="px-btn" id="mClose">关闭</button></div>'
+        '<div class="duel-motif"><i class="' + (iconWhite ? "w" : "b") + '"></i></div>' +
+        '<h2>' + title + '</h2>' + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '<div class="sub"></div>') +
+        '<div class="row-center"><button class="btn btn-ink" id="mAgain">再来一局</button><button class="btn" id="mClose">' + (mode === "online" ? "返回大厅" : "关闭") + '</button></div>'
       );
-      document.getElementById("mAgain").onclick = () => { hideModal(); rematch(); };
-      document.getElementById("mClose").onclick = hideModal;
-    }, 260);
+      $("mAgain").onclick = () => { hideModal(); rematch(); };
+      $("mClose").onclick = () => { hideModal(); if (mode === "online") leaveOnlineGame(); };
+    }, 280);
   }
   function resetBoard() {
     clearTimeout(aiTimer); aiThinking = false;
     board = emptyBoard(); turn = BLACK; history = []; gameOver = false; winner = 0; winLine = []; lastMove = null;
-    pendingRematch = false;
-    draw(); updateStatus();
+    draw(); refreshUI();
   }
   function rematch() {
     if (mode === "online") {
-      if (netState !== "playing") { toast("尚未对阵"); return; }
+      if (netState !== "playing") return;
       const rid = uid + "_" + Date.now();
       myRematchId = rid;
       rt.send(onlineRoom, "rematch", { rid });
-      toast("已请求再来一局");
+      toast("已向对方发出再战请求");
       return;
     }
     if (aiSide === BLACK) { resetBoard(); scheduleAi(); } else resetBoard();
+    syncPresence();
   }
   function undo() {
-    if (mode !== "ai" || aiThinking || gameOver || history.length < 2) { toast("无法悔棋"); return; }
-    // 回退到玩家最后一次落子之前（连 AI 的应手一起撤掉）
+    if (mode !== "ai" || aiThinking || gameOver || history.length < 2) { toast("当前无法悔棋"); return; }
     while (history.length) {
       const m = history.pop(); board[m.y][m.x] = EMPTY;
       if (m.color !== aiSide) break;
     }
     lastMove = history.length ? history[history.length - 1] : null;
     turn = other(aiSide);
-    draw(); updateStatus();
+    draw(); refreshUI();
   }
 
   // ── AI ──────────────────────────────────────────────────────────────
@@ -438,35 +498,29 @@
     if (!has) return [[7, 7]];
     return out;
   }
-  function bestMove(b, color, depth) {
+  function bestMove(b, color) {
     const opp = other(color);
     const cand = candidates(b);
     if (!cand.length) return [7, 7];
     const scored = cand.map(([x, y]) => {
-      const atk = pointScore(b, x, y, color);
-      const def = pointScore(b, x, y, opp);
+      const atk = pointScore(b, x, y, color), def = pointScore(b, x, y, opp);
       return { x, y, atk, def, s: atk * 1.12 + def };
     });
     scored.sort((a, b2) => b2.s - a.s);
-    // immediate win
     if (scored[0].atk >= 10000000) return scored[0];
-    // immediate block
     const block = scored.find(c => c.def >= 10000000);
     if (block) return block;
-
     if (difficulty === "easy") {
       const pool = scored.slice(0, Math.min(5, scored.length));
       return pool[Math.floor(Math.random() * pool.length)];
     }
-    if (difficulty === "hard" && depth > 0) {
+    if (difficulty === "hard") {
       const top = scored.slice(0, Math.min(8, scored.length));
       let best = top[0], bestVal = -Infinity;
       for (const m of top) {
         b[m.y][m.x] = color;
-        // opponent's strongest reply (attack + block)
         let oppBest = 0;
-        const replies = candidates(b);
-        for (const [rx, ry] of replies) {
+        for (const [rx, ry] of candidates(b)) {
           const v = pointScore(b, rx, ry, opp) * 1.12 + pointScore(b, rx, ry, color);
           if (v > oppBest) oppBest = v;
         }
@@ -480,175 +534,327 @@
   }
   function scheduleAi() {
     if (mode !== "ai" || gameOver || turn !== aiSide) return;
-    aiThinking = true; updateStatus();
+    aiThinking = true; refreshUI();
     aiTimer = setTimeout(() => {
       aiThinking = false;
-      if (gameOver || turn !== aiSide) { updateStatus(); return; }
-      const m = bestMove(board, aiSide, 1);
+      if (mode !== "ai" || gameOver || turn !== aiSide) { refreshUI(); return; }
+      const m = bestMove(board, aiSide);
       place(m.x, m.y, aiSide, false);
     }, 240 + Math.floor(Math.random() * 160));
   }
 
-  // ── minimal Phoenix/Supabase Realtime client ────────────────────────
+  // ── Supabase Realtime 客户端 ────────────────────────────────────────
   class RT {
-    constructor() { this.ws = null; this.ref = 0; this.joined = new Map(); this.presence = new Map(); this.handlers = new Map(); this.hb = null; this.retry = 0; this.closed = false; }
+    constructor() {
+      this.ws = null; this.ref = 0; this.hb = null; this.retry = 0; this.closed = false;
+      this.joined = new Map(); this.pres = new Map(); this.handlers = new Map();
+      this.joinRefs = new Map();   // ref -> topic
+      this.readyTopics = new Set();// 已完成 phx_join 握手的 topic
+      this.pending = new Map();    // topic -> [待发消息]
+    }
     connect() {
       if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) return;
       this.closed = false;
-      try { this.ws = new WebSocket(SB_WS); } catch { toast("网络不可用"); return; }
+      try { this.ws = new WebSocket(SB_WS); } catch { updateConnUI(false); return; }
       this.ws.onopen = () => {
-        this.retry = 0;
+        this.retry = 0; updateConnUI(true);
         clearInterval(this.hb);
         this.hb = setInterval(() => this.raw({ topic: "phoenix", event: "phx_heartbeat", payload: {}, ref: "hb" + (++this.ref) }), 25000);
-        for (const [topic, cfg] of this.joined) this.sendJoin(topic, cfg);
+        for (const [t, cfg] of this.joined) this._sendJoin(t, cfg.meta);
       };
       this.ws.onmessage = (e) => {
         let m; try { m = JSON.parse(e.data); } catch { return; }
-        if (m.event === "phx_reply" && m.payload && m.payload.status !== "ok") {
-          // join failed, will retry on reconnect
+        const t = m.topic;
+        if (m.event === "phx_reply" && this.joinRefs.has(m.ref)) {
+          const topic = this.joinRefs.get(m.ref);
+          this.joinRefs.delete(m.ref);
+          if (m.payload && m.payload.status === "ok") {
+            this.readyTopics.add(topic);
+            const cfg = this.joined.get(topic);
+            if (cfg && cfg.meta) this._trackNow(topic, cfg.meta);
+            const q = this.pending.get(topic) || [];
+            this.pending.delete(topic);
+            for (const p of q) this.send(topic, p.event, p.payload);
+          }
+          return;
         }
-        if (m.event === "presence_state" && m.payload) {
-          for (const [k, v] of Object.entries(m.payload)) this.presence.set(k, (v.metas || [])[0] || {});
-          this.emit(m.topic, "presence");
+        if (m.event === "presence_state") {
+          const map = new Map();
+          for (const [k, v] of Object.entries(m.payload || {})) map.set(k, (v.metas || [])[0] || {});
+          this.pres.set(t, map); this.emit(t, "presence");
+        } else if (m.event === "presence_diff") {
+          const map = this.pres.get(t) || new Map();
+          for (const [k, v] of Object.entries((m.payload && m.payload.joins) || {})) map.set(k, (v.metas || [])[0] || {});
+          for (const k of Object.keys((m.payload && m.payload.leaves) || {})) map.delete(k);
+          this.pres.set(t, map); this.emit(t, "presence");
+        } else if (m.event === "broadcast" && m.payload) {
+          this.emit(t, m.payload.event, m.payload.payload);
         }
-        if (m.event === "presence_diff" && m.payload) {
-          for (const [k, v] of Object.entries(m.payload.joins || {})) this.presence.set(k, (v.metas || [])[0] || {});
-          for (const k of Object.keys(m.payload.leaves || {})) this.presence.delete(k);
-          this.emit(m.topic, "presence");
-        }
-        if (m.event === "broadcast" && m.payload) this.emit(m.topic, m.payload.event, m.payload.payload);
       };
       this.ws.onclose = () => {
-        clearInterval(this.hb);
+        clearInterval(this.hb); updateConnUI(false);
+        this.readyTopics.clear(); this.joinRefs.clear();
         if (this.closed) return;
-        this.retry++;
-        setTimeout(() => this.connect(), Math.min(1000 * this.retry, 5000));
+        setTimeout(() => this.connect(), Math.min(1000 * ++this.retry, 6000));
       };
       this.ws.onerror = () => {};
     }
     raw(o) { if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(o)); }
-    sendJoin(topic, cfg) {
-      this.raw({ topic, event: "phx_join", payload: { config: { presence: { key: uid }, broadcast: { self: false } } }, ref: "j" + (++this.ref) });
-      if (cfg && cfg.meta) this.track(topic, cfg.meta);
+    _sendJoin(topic, meta) {
+      this.readyTopics.delete(topic);
+      const ref = "j" + (++this.ref);
+      this.joinRefs.set(ref, topic);
+      this.raw({ topic, event: "phx_join", payload: { config: { presence: { key: uid }, broadcast: { self: false } } }, ref });
+    }
+    _trackNow(topic, meta) {
+      this.raw({ topic, event: "presence", payload: { event: "track", payload: meta }, ref: "t" + (++this.ref) });
     }
     join(topic, meta) {
       this.joined.set(topic, { meta });
-      this.presence = new Map();
-      if (this.ws && this.ws.readyState === WebSocket.OPEN) this.sendJoin(topic, { meta });
+      if (this.ws && this.ws.readyState === WebSocket.OPEN) this._sendJoin(topic, meta);
       else this.connect();
     }
     leave(topic) {
+      this.readyTopics.delete(topic);
       this.raw({ topic, event: "phx_leave", payload: {}, ref: "l" + (++this.ref) });
-      this.joined.delete(topic);
-      this.presence = new Map();
+      this.joined.delete(topic); this.pres.delete(topic); this.pending.delete(topic);
     }
     track(topic, meta) {
-      this.raw({ topic, event: "presence", payload: { event: "track", payload: meta }, ref: "t" + (++this.ref) });
+      const cfg = this.joined.get(topic);
+      if (cfg) cfg.meta = meta;
+      if (this.readyTopics.has(topic)) this._trackNow(topic, meta);
     }
     untrack(topic) {
-      this.raw({ topic, event: "presence", payload: { event: "untrack" }, ref: "u" + (++this.ref) });
+      if (this.readyTopics.has(topic)) this.raw({ topic, event: "presence", payload: { event: "untrack" }, ref: "u" + (++this.ref) });
     }
     send(topic, event, payload) {
+      if (!this.joined.has(topic)) return;
+      if (!this.readyTopics.has(topic)) {
+        const q = this.pending.get(topic) || []; q.push({ event, payload }); this.pending.set(topic, q); return;
+      }
       this.raw({ topic, event: "broadcast", payload: { event, payload }, ref: "b" + (++this.ref) });
+    }
+    list(topic) {
+      const map = this.pres.get(topic);
+      return map ? [...map.values()] : [];
     }
     on(topic, event, fn) {
       if (!this.handlers.has(topic)) this.handlers.set(topic, new Map());
       this.handlers.get(topic).set(event, fn);
     }
     emit(topic, event, payload) {
-      const h = this.handlers.get(topic); if (!h) return;
-      const fn = h.get(event); if (fn) fn(payload);
+      const h = this.handlers.get(topic);
+      if (h && h.get(event)) h.get(event)(payload);
     }
   }
   const rt = new RT();
 
-  // ── online: lobby quick match ───────────────────────────────────────
-  const LOBBY = "realtime:wuziqi:lobby";
-  let pairing = false;
-  let matchDelay = null;
-  function startQuickMatch() {
-    if (mode !== "online") return;
-    cancelOnline();
-    netState = "matching"; matchTopic = LOBBY; pairing = false;
-    rt.join(LOBBY, { uid, name: myName, joinedAt: Date.now(), seeking: true });
-    rt.on(LOBBY, "presence", onLobbyPresence);
-    rt.on(LOBBY, "match", onLobbyMatch);
-    updateStatus(); renderDock();
-    toast("匹配中…");
+  // ── 大厅与邀请 ──────────────────────────────────────────────────────
+  function myStatus() {
+    if (mode === "online" && netState === "playing") return "playing";
+    if (sentInvite) return "inviting";
+    if (mode === "ai" && history.length > 0 && !gameOver) return "ai";
+    return "idle";
   }
-  // 以「最早加入的两人」为规范配对，双方据此推出相同的房间与角色；
-  // 短暂延迟 + match 广播握手，避免先离场的一方让另一方看不到自己。
-  function onLobbyPresence() {
-    if (netState !== "matching" || matchTopic !== LOBBY || pairing) return;
-    const list = [...rt.presence.values()].filter(p => p && p.uid && p.seeking);
-    list.sort((a, b) => (a.joinedAt - b.joinedAt) || a.uid.localeCompare(b.uid));
-    if (list.length < 2 || list[0].uid !== uid) return;
-    const partner = list[1];
-    pairing = true;
-    const pairUids = [uid, partner.uid].sort();
-    const roomSuffix = pairUids.join("_");
-    rt.send(LOBBY, "match", { from: uid, to: partner.uid, room: roomSuffix, name: myName });
-    matchDelay = setTimeout(() => {
-      const myRole = pairUids[0] === uid ? BLACK : WHITE;
-      enterRoom(roomSuffix, myRole, partner.name || "棋友", false);
-    }, 250);
+  const STATUS_LABEL = { idle: "空闲", ai: "人机对弈", playing: "对局中", inviting: "邀请中" };
+  function updateBadge() {
+    const others = rt.list(LOBBY).filter(p => p && p.uid !== uid).length;
+    const badge = $("onlineBadge");
+    badge.textContent = String(others);
+    badge.style.display = others > 0 ? "" : "none";
   }
-  function onLobbyMatch(p) {
-    if (netState !== "matching" || matchTopic !== LOBBY || pairing || !p) return;
-    if (p.to !== uid || !p.room) return;
-    pairing = true;
-    clearTimeout(matchDelay);
-    const pairUids = [uid, p.from].sort();
-    const myRole = pairUids[0] === uid ? BLACK : WHITE;
-    enterRoom(p.room, myRole, p.name || "棋友", false);
+  let lastSentStatus = "", lastSentName = "";
+  function syncPresence() {
+    const st = myStatus();
+    if (rt.joined.has(LOBBY) && (st !== lastSentStatus || myName !== lastSentName)) {
+      lastSentStatus = st; lastSentName = myName;
+      rt.track(LOBBY, { uid, name: myName, status: st, ts: sessionStart });
+    }
+    updateBadge();
+    if (!lobbyStage.hidden) renderLobbyList();
+  }
+  function updateConnUI(connected) {
+    const dot = $("liveDot"), txt = $("connText");
+    if (dot) dot.classList.toggle("off", !connected);
+    if (txt) txt.textContent = connected ? "实时在线" : "连接中…";
   }
 
-  // ── online: private room ────────────────────────────────────────────
-  function genCode() {
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    let s = ""; for (let i = 0; i < 5; i++) s += chars[Math.floor(Math.random() * chars.length)];
-    return s;
+  function renderMeRow() {
+    const wrap = $("meNameWrap");
+    if (!wrap) return;
+    if (editingName) {
+      wrap.innerHTML = '<input class="name-input" id="nameInput" maxlength="14" value="' + esc(myName) + '" />' +
+        '<button class="link-btn" id="saveNameBtn">保存</button><button class="link-btn" id="cancelNameBtn">取消</button>';
+      const inp = $("nameInput");
+      inp.focus(); inp.select();
+      $("saveNameBtn").onclick = saveName;
+      $("cancelNameBtn").onclick = () => { editingName = false; renderMeRow(); };
+      inp.onkeydown = (e) => { if (e.key === "Enter") saveName(); e.stopPropagation(); };
+    } else {
+      wrap.innerHTML = '<span>我：<b>' + esc(myName) + '</b></span><button class="link-btn" id="editNameBtn">改名</button>';
+      $("editNameBtn").onclick = () => { editingName = true; renderMeRow(); };
+    }
+    $("meStatusHint").textContent = STATUS_LABEL[myStatus()] || "空闲";
   }
-  function createRoom() {
-    if (mode !== "online") return;
-    cancelOnline();
-    const code = genCode();
-    netState = "matching";
-    matchTopic = "realtime:wuziqi:code:" + code;
-    roomCode = code;
-    rt.join(matchTopic, { uid, name: myName, host: true, joinedAt: Date.now() });
-    rt.on(matchTopic, "presence", onCodePresence);
-    updateStatus(); renderDock();
-  }
-  function joinRoom(codeInput) {
-    const code = String(codeInput || "").trim().toUpperCase();
-    if (code.length < 4) { toast("请输入房间码"); return; }
-    if (mode !== "online") return;
-    cancelOnline();
-    netState = "matching";
-    matchTopic = "realtime:wuziqi:code:" + code;
-    roomCode = code;
-    rt.join(matchTopic, { uid, name: myName, host: false, joinedAt: Date.now() });
-    rt.on(matchTopic, "presence", onCodePresence);
-    updateStatus(); renderDock();
-  }
-  function onCodePresence() {
-    if (netState !== "matching" || !matchTopic.startsWith("realtime:wuziqi:code:")) return;
-    const list = [...rt.presence.values()].filter(p => p && p.uid);
-    const me = list.find(p => p.uid === uid);
-    const otherP = list.find(p => p.uid !== uid);
-    if (!me || !otherP) return;
-    const myRole = me.host ? BLACK : WHITE;
-    opponentName = otherP.name || "棋友";
-    enterRoom("code_" + roomCode, myRole, opponentName, roomCode);
+  function saveName() {
+    const inp = $("nameInput");
+    const v = inp ? inp.value.trim() : "";
+    if (v) { myName = v; try { localStorage.setItem("wuziqi_name", v); } catch {} }
+    editingName = false;
+    renderMeRow();
+    if (rt.joined.has(LOBBY)) rt.track(LOBBY, { uid, name: myName, status: myStatus(), ts: sessionStart });
+    renderLobbyList();
   }
 
-  function enterRoom(suffix, role, oppName, codeVal) {
+  function renderLobbyList() {
+    if (!editingName) renderMeRow();
+    else $("meStatusHint").textContent = STATUS_LABEL[myStatus()] || "空闲";
+    const list = rt.list(LOBBY).filter(p => p && p.uid);
+    const others = list.filter(p => p.uid !== uid).sort((a, b) => {
+      const rank = { idle: 0, inviting: 1, ai: 2, playing: 3 };
+      return (rank[a.status] ?? 0) - (rank[b.status] ?? 0);
+    });
+    updateBadge();
+
+    if (!others.length) {
+      lobbyList.innerHTML =
+        '<div class="empty-state">' +
+        '<div class="big">暂无其他棋友在线</div>' +
+        '<p>把链接发给朋友，对方打开后就会出现在这里。</p>' +
+        '<button class="btn" id="copyLinkBtn">复制本页链接</button>' +
+        '</div>';
+      $("copyLinkBtn").onclick = () => {
+        const url = location.origin + location.pathname;
+        if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast("链接已复制"), () => toast("请手动复制地址栏链接"));
+        else toast("请手动复制地址栏链接");
+      };
+      return;
+    }
+
+    lobbyList.innerHTML = others.map(p => {
+      const st = STATUS_LABEL[p.status] ? p.status : "idle";
+      const isBlackAvatar = (Array.from(String(p.uid)).reduce((s, c) => s + c.charCodeAt(0), 0) % 2) === 0;
+      const isMeSendingTo = sentInvite && sentInvite.toUid === p.uid;
+      let actionHtml;
+      if (isMeSendingTo) {
+        actionHtml = '<button class="btn btn-sm btn-ghost" data-cancel="1">等待中 · 取消</button>';
+      } else if (st === "playing") {
+        actionHtml = '<button class="btn btn-sm" disabled>对局中</button>';
+      } else {
+        actionHtml = '<button class="btn btn-sm" data-invite="' + esc(p.uid) + '"' + (sentInvite ? " disabled" : "") + '>邀请对战</button>';
+      }
+      return '<div class="p-row">' +
+        '<div class="avatar ' + (isBlackAvatar ? "b" : "w") + '"></div>' +
+        '<div class="p-info"><div class="p-name">' + esc(p.name || "棋友") + '</div></div>' +
+        '<span class="tag ' + st + '">' + STATUS_LABEL[st] + '</span>' +
+        actionHtml + '</div>';
+    }).join("");
+
+    lobbyList.querySelectorAll("[data-invite]").forEach(btn => {
+      btn.onclick = () => {
+        const target = others.find(p => p.uid === btn.dataset.invite);
+        if (target) sendInvite(target);
+      };
+    });
+    lobbyList.querySelectorAll("[data-cancel]").forEach(btn => { btn.onclick = cancelSentInvite; });
+  }
+
+  function sendInvite(target) {
+    if (sentInvite) return;
+    const id = uid + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const room = "duel_" + id;
+    sentInvite = { id, toUid: target.uid, toName: target.name || "棋友", room, timer: null };
+    sentInvite.timer = setTimeout(() => {
+      if (sentInvite && sentInvite.id === id) {
+        sentInvite = null; syncPresence(); renderLobbyList();
+        toast("邀请超时，对方未回应");
+      }
+    }, 30000);
+    rt.send(LOBBY, "invite", { id, to: target.uid, from: uid, name: myName, room });
+    syncPresence(); renderLobbyList();
+    toast("已向 " + sentInvite.toName + " 发出邀请");
+  }
+  function cancelSentInvite() {
+    if (!sentInvite) return;
+    rt.send(LOBBY, "invite_cancel", { id: sentInvite.id, to: sentInvite.toUid, from: uid });
+    clearTimeout(sentInvite.timer); sentInvite = null;
+    syncPresence(); renderLobbyList();
+  }
+  function clearIncoming() { incomingInvite = null; hideModal(); }
+
+  function onLobbyInvite(p) {
+    if (!p || p.to !== uid) return;
+    if (blocks[p.from] && blocks[p.from] > Date.now()) {
+      rt.send(LOBBY, "invite_reply", { id: p.id, to: p.from, from: uid, action: "decline" });
+      return;
+    }
+    if ((mode === "online" && netState === "playing") || incomingInvite) {
+      rt.send(LOBBY, "invite_reply", { id: p.id, to: p.from, from: uid, action: "decline" });
+      return;
+    }
+    incomingInvite = { id: p.id, fromUid: p.from, fromName: p.name || "棋友", room: p.room };
+    showModal(
+      '<div class="duel-motif"><i class="b"></i><i class="w"></i></div>' +
+      '<h2>对局邀请</h2>' +
+      '<div class="desc"><b>' + esc(incomingInvite.fromName) + '</b> 邀请你切磋一局</div>' +
+      '<div class="sub">对方执黑先行 · 你执白后行</div>' +
+      '<div class="modal-actions">' +
+      '<button class="btn btn-seal" id="invAccept">加入</button>' +
+      '<button class="btn" id="invDecline">拒绝</button>' +
+      '<button class="btn-block" id="invBlock"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>3 分钟内不再接收 TA 的邀请</button>' +
+      '</div>'
+    );
+    $("invAccept").onclick = acceptIncoming;
+    $("invDecline").onclick = declineIncoming;
+    $("invBlock").onclick = blockIncoming;
+  }
+  function acceptIncoming() {
+    if (!incomingInvite) return;
+    const inv = incomingInvite;
+    clearIncoming();
+    closeAllInvites();
+    rt.send(LOBBY, "invite_reply", { id: inv.id, to: inv.fromUid, from: uid, action: "accept", room: inv.room, name: myName });
+    enterOnlineRoom(inv.room, WHITE, inv.fromName, inv.fromUid);
+  }
+  function declineIncoming() {
+    if (!incomingInvite) return;
+    const inv = incomingInvite;
+    clearIncoming();
+    rt.send(LOBBY, "invite_reply", { id: inv.id, to: inv.fromUid, from: uid, action: "decline" });
+  }
+  function blockIncoming() {
+    if (!incomingInvite) return;
+    const inv = incomingInvite;
+    blocks[inv.fromUid] = Date.now() + 3 * 60 * 1000;
+    saveBlocks();
+    clearIncoming();
+    rt.send(LOBBY, "invite_reply", { id: inv.id, to: inv.fromUid, from: uid, action: "decline" });
+    toast("已屏蔽 TA 的邀请 3 分钟");
+  }
+  function closeAllInvites() {
+    clearIncoming();
+    if (sentInvite) { clearTimeout(sentInvite.timer); sentInvite = null; }
+  }
+  function onLobbyReply(p) {
+    if (!p || p.to !== uid || !sentInvite || p.id !== sentInvite.id) return;
+    const s = sentInvite;
+    clearTimeout(s.timer); sentInvite = null;
+    syncPresence(); renderLobbyList();
+    if (p.action === "accept") {
+      enterOnlineRoom(s.room, BLACK, s.toName, s.toUid);
+    } else {
+      toast("对方拒绝了邀请");
+    }
+  }
+
+  // ── 联机对局 ────────────────────────────────────────────────────────
+  function enterOnlineRoom(suffix, role, oppName, oppUid) {
+    if (onlineRoom) { try { rt.untrack(onlineRoom); } catch {} rt.leave(onlineRoom); }
     onlineRoom = "realtime:wuziqi:room:" + suffix;
-    onlineRole = role; opponentName = oppName; roomCode = codeVal || "";
-    const prevTopic = matchTopic;
-    if (prevTopic && prevTopic !== onlineRoom) { rt.untrack(prevTopic); rt.leave(prevTopic); }
-    netState = "playing";
+    onlineRole = role; opponentName = oppName || "棋友"; opponentUid = oppUid || "";
+    opponentSeen = false; netState = "playing"; mode = "online";
+    closeAllInvites();
+    $("modeOnlineBtn").classList.add("active"); $("modeAiBtn").classList.remove("active");
     resetBoard();
     rt.join(onlineRoom, { uid, name: myName, joinedAt: Date.now() });
     rt.on(onlineRoom, "presence", onRoomPresence);
@@ -656,132 +862,149 @@
     rt.on(onlineRoom, "rematch", onNetRematch);
     rt.on(onlineRoom, "rematch_ack", onNetRematchAck);
     rt.on(onlineRoom, "resign", onNetResign);
-    rt.on(onlineRoom, "over", () => {});
-    updateStatus(); renderDock();
+    showBoardScreen();
+    toast("对局开始 · 你执" + (role === BLACK ? "黑先手" : "白后行"));
+    syncPresence();
+  }
+  function leaveOnlineGame() {
+    if (onlineRoom) { try { rt.untrack(onlineRoom); } catch {} rt.leave(onlineRoom); }
+    onlineRoom = ""; onlineRole = 0; opponentName = ""; opponentUid = "";
+    netState = "idle";
+    resetBoard();
+    showLobbyScreen();
+    syncPresence();
+  }
+  function showBoardScreen() {
+    lobbyStage.hidden = true; boardStage.hidden = false;
+    resize(); refreshUI(); renderDock();
+  }
+  function showLobbyScreen() {
+    boardStage.hidden = true; lobbyStage.hidden = false;
+    refreshUI(); renderDock(); renderLobbyList();
   }
   function onRoomPresence() {
     if (netState !== "playing") return;
-    const list = [...rt.presence.values()].filter(p => p && p.uid);
-    if (!list.some(p => p.uid !== uid) && history.length > 0 && !gameOver) {
-      toast("对手已离开");
+    const list = rt.list(onlineRoom).filter(p => p && p.uid);
+    const hasOpp = list.some(p => p.uid !== uid);
+    if (hasOpp) opponentSeen = true;
+    else if (opponentSeen && !gameOver) {
+      toast("对手已离开棋局");
+      statusText.textContent = "对手已离线";
     }
   }
   function onNetMove(p) {
     if (netState !== "playing" || gameOver || !p) return;
-    const expect = other(onlineRole);
-    if (p.color !== expect) return;
-    if (p.seq !== undefined && p.seq !== history.length) return; // 丢包/乱序保护
+    if (p.color !== other(onlineRole)) return;
+    if (p.seq !== undefined && p.seq !== history.length) return;
     place(p.x, p.y, p.color, true);
   }
   function onNetRematch(p) {
     if (netState !== "playing" || !p || !p.rid) return;
-    if (p.rid === lastHandledRid) return;
-    lastHandledRid = p.rid;
+    if (p.rid === lastRematchRid) return;
+    lastRematchRid = p.rid;
     rt.send(onlineRoom, "rematch_ack", { rid: p.rid });
     resetBoard();
-    toast("对局开始");
+    toast("再来一局 · 对局开始");
   }
   function onNetRematchAck(p) {
-    if (netState !== "playing" || !p || !p.rid) return;
-    if (p.rid === myRematchId) { pendingRematch = false; resetBoard(); toast("对局开始"); }
+    if (netState !== "playing" || !p || !p.rid || p.rid !== myRematchId) return;
+    lastRematchRid = p.rid;
+    resetBoard();
+    toast("再来一局 · 对局开始");
   }
   function onNetResign() {
     if (netState !== "playing" || gameOver) return;
-    gameOver = true; winner = onlineRole; draw(); updateStatus();
-    showModal('<div class="result-icon">🎉</div><h2>你赢了</h2><p>对手认输</p><div class="row"><button class="px-btn primary" id="mAgain">再来一局</button><button class="px-btn" id="mClose">关闭</button></div>');
-    document.getElementById("mAgain").onclick = () => { hideModal(); rematch(); };
-    document.getElementById("mClose").onclick = hideModal;
-  }
-  function cancelOnline() {
-    clearTimeout(matchDelay);
-    if (matchTopic) { try { rt.untrack(matchTopic); } catch {} rt.leave(matchTopic); }
-    if (onlineRoom && onlineRoom !== matchTopic) { try { rt.untrack(onlineRoom); } catch {} rt.leave(onlineRoom); }
-    matchTopic = ""; onlineRoom = ""; onlineRole = 0; roomCode = ""; opponentName = "";
-    netState = "idle"; pairing = false; pendingRematch = false;
+    gameOver = true; winner = onlineRole; winLine = []; draw(); refreshUI();
+    showModal(
+      '<div class="duel-motif"><i class="' + (onlineRole === WHITE ? "w" : "b") + '"></i></div>' +
+      '<h2>你赢了</h2><div class="sub">对手认输</div>' +
+      '<div class="row-center"><button class="btn btn-ink" id="mAgain">再来一局</button><button class="btn" id="mBack">返回大厅</button></div>'
+    );
+    $("mAgain").onclick = () => { hideModal(); rematch(); };
+    $("mBack").onclick = () => { hideModal(); leaveOnlineGame(); };
   }
 
-  // ── UI ──────────────────────────────────────────────────────────────
-  function updateStatus() {
-    turnDot.classList.toggle("white", turn === WHITE);
-    turnDot.style.visibility = (gameOver || (mode === "online" && netState !== "playing")) ? "hidden" : "visible";
+  // ── UI 渲染 ─────────────────────────────────────────────────────────
+  function refreshUI() {
+    turnStone.className = "turn-stone " + (turn === WHITE ? "w" : "b");
+    turnStone.style.visibility = (gameOver || (mode === "online" && netState !== "playing")) ? "hidden" : "visible";
     let txt = "";
-    if (gameOver) txt = winner === 0 ? "平局" : ((mode === "ai" ? winner !== aiSide : winner === onlineRole) ? "你赢了" : "对手获胜");
-    else if (mode === "ai") {
-      if (aiThinking) txt = "AI 思考中…";
-      else txt = turn === aiSide ? "AI 落子" : "轮到你";
+    if (gameOver) {
+      const iWon = mode === "ai" ? winner !== aiSide : winner === onlineRole;
+      txt = winner === 0 ? "和棋" : (iWon ? "你赢了" : "对手获胜");
+    } else if (mode === "ai") {
+      txt = aiThinking ? "对方思考中…" : (turn === aiSide ? "AI 执子" : "轮到你落子");
     } else {
-      if (netState === "matching") txt = roomCode ? "房间 " + roomCode + " · 等待对手" : "匹配中…";
-      else if (netState === "playing") txt = turn === onlineRole ? "轮到你" : "等待 " + (opponentName || "对手");
-      else txt = "未开始";
+      txt = netState === "playing" ? (turn === onlineRole ? "轮到你落子" : (opponentName || "对方") + " 思考中") : "对弈大厅";
     }
     statusText.textContent = txt;
-    statusMeta.textContent = history.length ? (history.length + " 手") : (mode === "ai" ? "执" + (aiSide === WHITE ? "白" : "黑") : "");
+    let meta = "";
+    if (mode === "ai") meta = (difficulty === "easy" ? "入门" : difficulty === "normal" ? "熟手" : "高手") + (history.length ? " · " + history.length + " 手" : "");
+    else if (netState === "playing") meta = (opponentName ? opponentName + " · " : "") + "你执" + (onlineRole === BLACK ? "黑" : "白") + (history.length ? " · " + history.length + " 手" : "");
+    statusMeta.textContent = meta;
   }
   function renderDock() {
     if (mode === "ai") {
       dock.innerHTML =
-        '<span class="dock-label">难度</span>' +
-        '<div class="seg">' +
-        '<button class="px-btn ' + (difficulty === "easy" ? "active" : "") + '" data-diff="easy">简单</button>' +
-        '<button class="px-btn ' + (difficulty === "normal" ? "active" : "") + '" data-diff="normal">普通</button>' +
-        '<button class="px-btn ' + (difficulty === "hard" ? "active" : "") + '" data-diff="hard">困难</button>' +
-        '</div><span class="divider"></span>' +
-        '<span class="dock-label">执子</span>' +
-        '<div class="seg">' +
-        '<button class="px-btn ' + (aiSide === WHITE ? "active" : "") + '" data-side="white">先手黑</button>' +
-        '<button class="px-btn ' + (aiSide === BLACK ? "active" : "") + '" data-side="black">后手白</button>' +
-        '</div><span class="divider"></span>' +
-        '<button class="px-btn" id="undoBtn">悔棋</button>' +
-        '<button class="px-btn primary" id="restartBtn">重开</button>';
-      dock.querySelectorAll("[data-diff]").forEach(b => b.onclick = () => { difficulty = b.dataset.diff; renderDock(); });
+        '<div class="dock-group"><span class="dock-label">棋力</span><div class="seg">' +
+        '<button class="' + (difficulty === "easy" ? "active" : "") + '" data-diff="easy">入门</button>' +
+        '<button class="' + (difficulty === "normal" ? "active" : "") + '" data-diff="normal">熟手</button>' +
+        '<button class="' + (difficulty === "hard" ? "active" : "") + '" data-diff="hard">高手</button>' +
+        '</div></div>' +
+        '<div class="dock-group"><span class="dock-label">执子</span><div class="seg">' +
+        '<button class="' + (aiSide === WHITE ? "active" : "") + '" data-side="white">执黑</button>' +
+        '<button class="' + (aiSide === BLACK ? "active" : "") + '" data-side="black">执白</button>' +
+        '</div></div>' +
+        '<button class="btn" id="undoBtn">悔棋</button>' +
+        '<button class="btn btn-ink" id="restartBtn">新局</button>';
+      dock.querySelectorAll("[data-diff]").forEach(b => b.onclick = () => { difficulty = b.dataset.diff; renderDock(); refreshUI(); });
       dock.querySelectorAll("[data-side]").forEach(b => b.onclick = () => {
         const newSide = b.dataset.side === "white" ? WHITE : BLACK;
         if (newSide === aiSide) return;
-        aiSide = newSide; newAiGame(); renderDock();
+        aiSide = newSide; resetBoard(); if (aiSide === BLACK) scheduleAi(); renderDock(); syncPresence();
       });
-      document.getElementById("undoBtn").onclick = undo;
-      document.getElementById("restartBtn").onclick = () => { newAiGame(); toast("已重开"); };
-    } else {
-      const playing = netState === "playing";
+      $("undoBtn").onclick = undo;
+      $("restartBtn").onclick = () => { resetBoard(); if (aiSide === BLACK) scheduleAi(); renderDock(); syncPresence(); };
+    } else if (netState === "playing") {
       dock.innerHTML =
-        '<div class="row">' +
-        (netState === "matching"
-          ? '<button class="px-btn" id="cancelBtn">取消</button>' + (roomCode ? '<button class="px-btn primary" id="copyCodeBtn">复制房间码</button>' : '')
-          : '<button class="px-btn primary" id="quickBtn">' + (playing ? "重新匹配" : "快速匹配") + '</button>') +
-        '<span class="divider"></span>' +
-        '<input class="room-input" id="roomCodeInput" placeholder="房间码" maxlength="5" ' + (netState === "matching" ? "disabled" : "") + ' />' +
-        '<button class="px-btn" id="createBtn" ' + (netState === "matching" ? "disabled" : "") + '>开房</button>' +
-        '<button class="px-btn" id="joinBtn" ' + (netState === "matching" ? "disabled" : "") + '>加入</button>' +
-        '</div>' +
-        (playing ? '<div class="row"><button class="px-btn" id="resignBtn">认输</button><button class="px-btn primary" id="rematchBtn">再来一局</button><button class="px-btn" id="quitBtn">退出</button></div>' : '');
-      const q = document.getElementById("quickBtn"); if (q) q.onclick = startQuickMatch;
-      const c = document.getElementById("cancelBtn"); if (c) c.onclick = () => { cancelOnline(); resetBoard(); renderDock(); updateStatus(); toast("已取消"); };
-      const cc = document.getElementById("copyCodeBtn"); if (cc) cc.onclick = () => {
-        const url = location.origin + location.pathname + "?room=" + roomCode;
-        (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast("链接已复制")).catch(() => toast("房间码 " + roomCode));
+        '<button class="btn" id="resignBtn" ' + (gameOver ? "disabled" : "") + '>认输</button>' +
+        '<button class="btn btn-ink" id="rematchBtn">再来一局</button>' +
+        '<button class="btn" id="quitBtn">返回大厅</button>';
+      $("resignBtn").onclick = () => {
+        if (gameOver) return;
+        rt.send(onlineRoom, "resign", {});
+        gameOver = true; winner = other(onlineRole); draw(); refreshUI(); renderDock();
+        toast("你已认输");
       };
-      document.getElementById("createBtn").onclick = createRoom;
-      document.getElementById("joinBtn").onclick = () => joinRoom(document.getElementById("roomCodeInput").value);
-      const rb = document.getElementById("resignBtn"); if (rb) rb.onclick = () => { rt.send(onlineRoom, "resign", {}); gameOver = true; winner = other(onlineRole); draw(); updateStatus(); onGameEnd(); };
-      const rm = document.getElementById("rematchBtn"); if (rm) rm.onclick = rematch;
-      const qt = document.getElementById("quitBtn"); if (qt) qt.onclick = () => { cancelOnline(); resetBoard(); renderDock(); updateStatus(); };
+      $("rematchBtn").onclick = rematch;
+      $("quitBtn").onclick = leaveOnlineGame;
+    } else {
+      dock.innerHTML = '<span class="dock-tip">在上方列表向在线棋友发出邀请，对方加入后即可开始对局</span>';
     }
   }
-  function newAiGame() { cancelOnline(); resetBoard(); if (aiSide === BLACK) scheduleAi(); }
 
-  document.getElementById("modeAiBtn").onclick = () => {
-    if (mode === "ai") return;
-    mode = "ai"; cancelOnline(); resetBoard();
-    document.getElementById("modeAiBtn").classList.add("active");
-    document.getElementById("modeOnlineBtn").classList.remove("active");
-    renderDock(); updateStatus();
+  $("modeAiBtn").onclick = () => {
+    if (mode === "ai" && boardStage.hidden === false) return;
+    if (netState === "playing" && !confirmLeave()) return;
+    mode = "ai";
+    closeAllInvites();
+    if (onlineRoom) { rt.untrack(onlineRoom); rt.leave(onlineRoom); onlineRoom = ""; onlineRole = 0; opponentName = ""; }
+    netState = "idle";
+    $("modeAiBtn").classList.add("active"); $("modeOnlineBtn").classList.remove("active");
+    resetBoard();
+    boardStage.hidden = false; lobbyStage.hidden = true;
+    renderDock(); resize(); refreshUI(); syncPresence();
+    if (aiSide === BLACK) scheduleAi();
   };
-  document.getElementById("modeOnlineBtn").onclick = () => {
-    if (mode === "online") return;
-    mode = "online"; clearTimeout(aiTimer); aiThinking = false; resetBoard();
-    document.getElementById("modeOnlineBtn").classList.add("active");
-    document.getElementById("modeAiBtn").classList.remove("active");
-    renderDock(); updateStatus();
+  function confirmLeave() { return true; }
+  $("modeOnlineBtn").onclick = () => {
+    if (mode === "online" && netState !== "playing" && !lobbyStage.hidden) return;
+    mode = "online"; clearTimeout(aiTimer); aiThinking = false;
+    if (netState !== "playing") closeAllInvites();
+    $("modeOnlineBtn").classList.add("active"); $("modeAiBtn").classList.remove("active");
+    if (netState === "playing") showBoardScreen();
+    else { resetBoard(); showLobbyScreen(); }
+    syncPresence();
   };
 
   canvas.addEventListener("pointerdown", (e) => {
@@ -789,27 +1012,27 @@
     const rect = canvas.getBoundingClientRect();
     const px = (e.clientX - rect.left) * (cssSize / rect.width);
     const py = (e.clientY - rect.top) * (cssSize / rect.height);
-    const x = Math.round((px - pad) / cell);
-    const y = Math.round((py - pad) / cell);
+    const x = Math.round((px - pad) / cell), y = Math.round((py - pad) / cell);
     if (!inb(x, y)) return;
-    if (Math.hypot(px - (pad + x*cell), py - (pad + y*cell)) > cell * 0.55) return;
+    if (Math.hypot(px - (pad + x*cell), py - (pad + y*cell)) > cell * 0.56) return;
     place(x, y, mode === "ai" ? other(aiSide) : onlineRole, false);
   });
-
   window.addEventListener("resize", resize);
 
-  // init
-  resize(); renderDock(); updateStatus();
-  // support ?room=CODE deep link
-  const params = new URLSearchParams(location.search);
-  const roomParam = (params.get("room") || "").trim().toUpperCase();
-  if (roomParam.length >= 4) {
-    mode = "online";
-    document.getElementById("modeOnlineBtn").classList.add("active");
-    document.getElementById("modeAiBtn").classList.remove("active");
-    renderDock(); updateStatus();
-    joinRoom(roomParam);
-  }
+  rt.on(LOBBY, "presence", () => { syncPresence(); });
+  rt.on(LOBBY, "invite", onLobbyInvite);
+  rt.on(LOBBY, "invite_reply", onLobbyReply);
+  rt.on(LOBBY, "invite_cancel", (p) => {
+    if (incomingInvite && p && p.id === incomingInvite.id && p.to === uid) {
+      clearIncoming(); toast("对方已撤回邀请");
+    }
+  });
+  window.addEventListener("pagehide", () => {
+    try { rt.untrack(LOBBY); if (onlineRoom) rt.untrack(onlineRoom); } catch {}
+  });
+
+  resize(); renderDock(); refreshUI(); renderLobbyList();
+  rt.join(LOBBY, { uid, name: myName, status: myStatus(), ts: sessionStart });
 })();
 </script>
 </body>
