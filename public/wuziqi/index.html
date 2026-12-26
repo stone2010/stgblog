@@ -94,6 +94,11 @@
 
     /* 顶部图标按钮 */
     .top-right { display: flex; align-items: center; gap: 16px; }
+    .hub-acct-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -4px 0 8px; font-size: 12px; color: var(--ink-muted); }
+    .hub-back-link { color: var(--ink-muted); text-decoration: none; }
+    .hub-back-link:hover { color: var(--seal); }
+    .hub-acct-row button.acct-link { border: none; background: none; color: var(--seal); font-size: 12px; font-family: inherit; cursor: pointer; padding: 2px 4px; font-weight: 600; }
+    .hub-acct-row button.acct-out { border: none; background: none; color: var(--ink-muted); font-size: 11.5px; font-family: inherit; cursor: pointer; padding: 2px 0 2px 8px; }
     .icon-btn {
       width: 32px; height: 32px; border-radius: 8px; border: 1px solid transparent; background: transparent;
       color: var(--ink-soft); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background .15s;
@@ -297,6 +302,10 @@
       </div>
     </div>
   </header>
+  <div class="hub-acct-row">
+    <a class="hub-back-link" href="/stgblog/games/">← 游戏总入口</a>
+    <span id="wuziAcct"></span>
+  </div>
 
   <div class="status-bar">
     <div class="status-left"><span class="turn-stone b" id="turnStone"></span><span id="statusText">黑棋先行</span><span class="status-meta" id="statusMeta" style="margin-left:4px"></span></div>
@@ -347,6 +356,7 @@
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="/stgblog/games-auth.js"></script>
 <script>
 (() => {
   "use strict";
@@ -1007,10 +1017,42 @@
     if (txt) txt.textContent = connected ? "实时在线" : "连接中…";
   }
 
+  function isAccountBound() { return !!(window.StgAuth && window.StgAuth.getUser()); }
+  function guestFallbackName() {
+    let g = "";
+    try { g = localStorage.getItem("wuziqi_name") || ""; } catch {}
+    return g || ("棋友" + String(Math.floor(1000 + Math.random() * 9000)));
+  }
+  function applyAccountName() {
+    const u = window.StgAuth && window.StgAuth.getUser();
+    const nextName = u ? u.username : guestFallbackName();
+    const changed = myName !== nextName;
+    myName = nextName;
+    if (u && editingName) editingName = false;
+    renderMeRow();
+    if (changed) syncPresence();
+    renderAcctStrip();
+  }
+  function renderAcctStrip() {
+    const box = $("wuziAcct");
+    if (!box) return;
+    const u = window.StgAuth && window.StgAuth.getUser();
+    if (!window.StgAuth) { box.textContent = ""; return; }
+    if (u) {
+      box.innerHTML = '<span>主站：<b style="color:var(--ink)">' + esc(u.username) + '</b></span><button class="acct-out" id="wuziOutBtn" type="button">退出</button>';
+      $("wuziOutBtn").onclick = () => window.StgAuth.logout();
+    } else {
+      box.innerHTML = '<span style="margin-right:6px">未登录主站</span><button class="acct-link" id="wuziLoginBtn" type="button">登录 / 注册</button>';
+      $("wuziLoginBtn").onclick = () => window.StgAuth.openAuthModal({ mode: "login" });
+    }
+  }
+
   function renderMeRow() {
     const wrap = $("meNameWrap");
     if (!wrap) return;
-    if (editingName) {
+    if (isAccountBound()) {
+      wrap.innerHTML = '<span>我：<b>' + esc(myName) + '</b></span><span style="font-size:11px;color:var(--ink-muted)">主站账号名</span>';
+    } else if (editingName) {
       wrap.innerHTML = '<input class="name-input" id="nameInput" maxlength="14" value="' + esc(myName) + '" />' +
         '<button class="link-btn" id="saveNameBtn">保存</button><button class="link-btn" id="cancelNameBtn">取消</button>';
       const inp = $("nameInput");
@@ -1542,6 +1584,11 @@
   };
 
   wrSeries = [estimateBlackWR(board)];
+  if (window.StgAuth) {
+    applyAccountName();
+    window.StgAuth.onChange(() => applyAccountName());
+    window.StgAuth.reconcile().then(() => applyAccountName());
+  }
   resize(); refreshUI(); renderLobbyList();
   centerBoardScroll();
   rt.join(LOBBY, { uid, name: myName, status: myStatus(), ts: sessionStart });

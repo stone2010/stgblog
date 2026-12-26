@@ -18,63 +18,57 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { min-height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); }
-  body {
-    position: relative;
-    display: flex; flex-direction: column; align-items: center;
-    padding: 56px 22px 40px;
-    overflow-x: hidden;
-  }
+  body { position: relative; display: flex; flex-direction: column; align-items: center; padding: 44px 22px 40px; overflow-x: hidden; }
   body::before {
     content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .05;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
-  .watermark {
-    position: fixed; right: -2vw; bottom: -9vw; font-family: var(--serif);
-    font-size: 38vw; line-height: 1; color: rgba(42,37,32,.032); pointer-events: none; user-select: none;
-  }
-  .wrap { width: 100%; max-width: 940px; position: relative; z-index: 1; }
-  .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding-bottom: 28px; border-bottom: 1px solid var(--line); margin-bottom: 32px; }
+  .watermark { position: fixed; right: -2vw; bottom: -9vw; font-family: var(--serif); font-size: 38vw; line-height: 1; color: rgba(42,37,32,.032); pointer-events: none; user-select: none; }
+  .wrap { width: 100%; max-width: 980px; position: relative; z-index: 1; }
+  .hero { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-bottom: 24px; border-bottom: 1px solid var(--line); margin-bottom: 20px; flex-wrap: wrap; }
   .brand-line { display: flex; align-items: center; gap: 16px; }
-  h1 { font-family: var(--serif); font-size: 42px; font-weight: 700; letter-spacing: .14em; }
-  .seal {
-    width: 42px; height: 42px; border-radius: 6px; background: var(--seal); color: #fff7ed;
-    font-family: var(--serif); font-size: 24px; display: flex; align-items: center; justify-content: center;
-    box-shadow: inset 0 0 0 2px rgba(255,247,237,.35); transform: rotate(-4deg); flex-shrink: 0;
-  }
-  .sub { margin-top: 10px; color: var(--ink-soft); font-size: 14px; letter-spacing: .08em; }
-  .count-pill {
-    font-size: 12px; color: var(--ink-soft); border: 1px solid var(--line); border-radius: 999px;
-    padding: 6px 13px; letter-spacing: .06em; background: rgba(255,255,255,.35); white-space: nowrap;
-  }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 24px; }
-  .card {
-    display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line);
-    border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit;
-    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
-    box-shadow: 0 2px 10px rgba(60, 44, 24, .04);
-  }
+  h1 { font-family: var(--serif); font-size: 40px; font-weight: 700; letter-spacing: .14em; }
+  .seal { width: 40px; height: 40px; border-radius: 6px; background: var(--seal); color: #fff7ed; font-family: var(--serif); font-size: 23px; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 2px rgba(255,247,237,.35); transform: rotate(-4deg); flex-shrink: 0; }
+  .sub { margin-top: 8px; color: var(--ink-soft); font-size: 13.5px; letter-spacing: .08em; }
+
+  .auth-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 22px; }
+  .auth-left { display: flex; align-items: center; gap: 12px; }
+  .auth-av { width: 36px; height: 36px; border-radius: 50%; background: rgba(42,37,32,.1); color: var(--ink-soft); font-family: var(--serif); font-size: 17px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .auth-av.in { background: var(--seal); color: #fff8ef; }
+  .auth-title { font-size: 14px; font-weight: 700; }
+  .auth-desc { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+  .auth-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn { border: 1px solid rgba(42,37,32,.2); background: #fffdf8; color: var(--ink); border-radius: 8px; padding: 8px 15px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+  .btn:hover { background: #f2ebdd; }
+  .btn-primary { background: var(--seal); border-color: var(--seal); color: #fff8ef; }
+  .btn-primary:hover { background: #9e2f23; }
+  .btn-sm { padding: 6px 11px; font-size: 12px; }
+  .bar-meta { display: flex; justify-content: flex-end; margin-bottom: 14px; font-size: 12px; color: var(--ink-soft); letter-spacing: .06em; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 22px; }
+  .card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; box-shadow: 0 2px 10px rgba(60, 44, 24, .04); }
   .card:hover { transform: translateY(-4px); border-color: rgba(181,56,43,.38); box-shadow: 0 14px 32px rgba(60, 44, 24, .11); }
-  .card-art { height: 196px; position: relative; overflow: hidden; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+  .card-art { height: 180px; position: relative; overflow: hidden; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
   .card-art svg { width: 100%; height: 100%; display: block; transition: transform .35s ease; }
   .card:hover .card-art svg { transform: scale(1.04); }
-  .card-body { padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .card-body { padding: 18px 22px 20px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
   .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .card-title { font-family: var(--serif); font-size: 24px; font-weight: 700; letter-spacing: .08em; display: flex; align-items: center; gap: 10px; }
+  .card-title { font-family: var(--serif); font-size: 23px; font-weight: 700; letter-spacing: .08em; display: flex; align-items: center; gap: 9px; }
   .mini-seal { font-size: 12px; font-family: var(--serif); color: var(--seal); border: 1px solid rgba(181,56,43,.45); padding: 2px 5px; border-radius: 3px; letter-spacing: .05em; }
   .tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .tag { font-size: 11px; color: var(--ink-soft); background: rgba(42,37,32,.06); border-radius: 4px; padding: 3px 8px; letter-spacing: .03em; white-space: nowrap; }
   .tag.live { color: var(--green); background: rgba(61,122,82,.1); }
-  .desc { color: var(--ink-soft); font-size: 13.5px; line-height: 1.65; }
-  .go { margin-top: auto; padding-top: 8px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--seal); font-weight: 600; letter-spacing: .06em; }
+  .desc { color: var(--ink-soft); font-size: 13px; line-height: 1.65; }
+  .go { margin-top: auto; padding-top: 6px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--seal); font-weight: 600; letter-spacing: .06em; }
   .go-arrow { transition: transform .2s ease; }
   .card:hover .go-arrow { transform: translateX(5px); }
-  .foot { margin-top: 36px; text-align: center; color: rgba(107,98,87,.7); font-size: 12px; letter-spacing: .1em; }
-  @media (max-width: 640px) {
-    body { padding: 32px 16px 32px; }
-    .hero { flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 22px; padding-bottom: 20px; }
-    h1 { font-size: 32px; }
-    .grid { grid-template-columns: 1fr; gap: 18px; }
-    .card-art { height: 172px; }
+  .foot { margin-top: 30px; text-align: center; color: rgba(107,98,87,.75); font-size: 12px; letter-spacing: .08em; }
+  @media (max-width: 680px) {
+    body { padding: 28px 15px 32px; }
+    .hero { padding-bottom: 18px; margin-bottom: 14px; }
+    h1 { font-size: 31px; }
+    .grid { grid-template-columns: 1fr; gap: 16px; }
+    .card-art { height: 164px; }
   }
 </style>
 </head>
@@ -89,99 +83,132 @@
       </div>
       <div class="sub">闲来对弈 · 凭链接直达</div>
     </div>
-    <div class="count-pill" id="countPill">共 0 款</div>
   </header>
+
+  <section class="auth-bar" id="authBar"></section>
+  <div class="bar-meta" id="countPill"></div>
 
   <main class="grid" id="gameGrid"></main>
   <div class="foot">隐藏入口 · 不收录于主站导航</div>
 </div>
 
+<script src="/stgblog/games-auth.js"></script>
 <script>
 (() => {
   const ART_GOMOKU = `
-    <svg viewBox="0 0 420 210" xmlns="http://www.w3.org/2000/svg">
-      <rect width="420" height="210" fill="#efe7d7"/>
-      <circle cx="352" cy="42" r="78" fill="rgba(181,56,43,.06)"/>
-      <g transform="translate(118,13) rotate(-4 92 92)">
-        <rect x="0" y="0" width="184" height="184" rx="9" fill="#e6ba7d" stroke="#8a5a28" stroke-width="3"/>
-        <g stroke="#5e3b1d" stroke-width="1.2" opacity=".85">
-          <path d="M20 20H164M20 40H164M20 60H164M20 80H164M20 100H164M20 120H164M20 140H164M20 160H164"/>
-          <path d="M20 20V164M40 20V164M60 20V164M80 20V164M100 20V164M120 20V164M140 20V164M160 20V164"/>
+    <svg viewBox="0 0 420 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="420" height="180" fill="#efe7d7"/>
+      <circle cx="352" cy="30" r="72" fill="rgba(181,56,43,.06)"/>
+      <g transform="translate(118,10) rotate(-4 80 80)">
+        <rect x="0" y="0" width="160" height="160" rx="9" fill="#e6ba7d" stroke="#8a5a28" stroke-width="3"/>
+        <g stroke="#5e3b1d" stroke-width="1.1" opacity=".85">
+          <path d="M18 18H142M18 36H142M18 54H142M18 72H142M18 90H142M18 108H142M18 126H142M18 142H142"/>
+          <path d="M18 18V142M36 18V142M54 18V142M72 18V142M90 18V142M108 18V142M126 18V142"/>
         </g>
         <g>
-          <circle cx="40" cy="80" r="8.5" fill="#1e1b18"/><circle cx="60" cy="80" r="8.5" fill="#faf6ec" stroke="#8d8376"/>
-          <circle cx="80" cy="80" r="8.5" fill="#1e1b18"/><circle cx="100" cy="80" r="8.5" fill="#faf6ec" stroke="#8d8376"/>
-          <circle cx="120" cy="80" r="8.5" fill="#1e1b18"/><circle cx="80" cy="100" r="8.5" fill="#faf6ec" stroke="#8d8376"/>
-          <circle cx="100" cy="100" r="8.5" fill="#1e1b18"/><circle cx="120" cy="100" r="8.5" fill="#faf6ec" stroke="#8d8376"/>
-          <circle cx="80" cy="60" r="8.5" fill="#1e1b18"/><circle cx="120" cy="60" r="8.5" fill="#1e1b18"/>
+          <circle cx="36" cy="72" r="7.6" fill="#1e1b18"/><circle cx="54" cy="72" r="7.6" fill="#faf6ec" stroke="#8d8376"/>
+          <circle cx="72" cy="72" r="7.6" fill="#1e1b18"/><circle cx="90" cy="72" r="7.6" fill="#faf6ec" stroke="#8d8376"/>
+          <circle cx="108" cy="72" r="7.6" fill="#1e1b18"/><circle cx="72" cy="90" r="7.6" fill="#faf6ec" stroke="#8d8376"/>
+          <circle cx="90" cy="90" r="7.6" fill="#1e1b18"/><circle cx="72" cy="54" r="7.6" fill="#1e1b18"/>
         </g>
-        <circle cx="100" cy="100" r="13" fill="none" stroke="#b5382b" stroke-width="2"/>
+        <circle cx="90" cy="90" r="11" fill="none" stroke="#b5382b" stroke-width="2"/>
       </g>
-      <g transform="translate(40,148)">
-        <rect width="40" height="40" rx="6" fill="#b5382b" transform="rotate(-6)"/>
-        <text x="20" y="28" text-anchor="middle" font-size="24" fill="#fff7ed" font-family="Songti SC, SimSun, serif">弈</text>
+      <g transform="translate(52,122)">
+        <rect width="36" height="36" rx="6" fill="#b5382b" transform="rotate(-6)"/>
+        <text x="18" y="25" text-anchor="middle" font-size="21" fill="#fff7ed" font-family="Songti SC, SimSun, serif">弈</text>
       </g>
     </svg>`;
 
   const ART_RICH = `
-    <svg viewBox="0 0 420 210" xmlns="http://www.w3.org/2000/svg">
-      <rect width="420" height="210" fill="#ece5d5"/>
-      <circle cx="70" cy="30" r="86" fill="rgba(61,122,82,.06)"/>
-      <g transform="translate(66,22) rotate(-5 96 80)">
-        <rect x="0" y="0" width="192" height="164" rx="10" fill="#f8f4ea" stroke="#3d382f" stroke-width="2.5"/>
-        <rect x="26" y="24" width="140" height="116" fill="#e3d9c3" stroke="#3d382f" stroke-width="1.5"/>
+    <svg viewBox="0 0 420 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="420" height="180" fill="#ece5d5"/>
+      <circle cx="70" cy="26" r="78" fill="rgba(61,122,82,.06)"/>
+      <g transform="translate(66,14) rotate(-5 96 75)">
+        <rect x="0" y="0" width="192" height="150" rx="10" fill="#f8f4ea" stroke="#3d382f" stroke-width="2.5"/>
+        <rect x="26" y="22" width="140" height="106" fill="#e3d9c3" stroke="#3d382f" stroke-width="1.5"/>
         <g stroke="#3d382f" stroke-width="1.2">
-          <rect x="0" y="122" width="24" height="42" fill="#f8f4ea"/>
-          <rect x="0" y="81" width="24" height="41" fill="#f8f4ea"/>
-          <rect x="0" y="40" width="24" height="41" fill="#f8f4ea"/>
-          <rect x="168" y="122" width="24" height="42" fill="#f8f4ea"/>
-          <rect x="168" y="81" width="24" height="41" fill="#f8f4ea"/>
-          <rect x="168" y="40" width="24" height="41" fill="#f8f4ea"/>
+          <rect x="0" y="108" width="24" height="42" fill="#f8f4ea"/><rect x="0" y="67" width="24" height="41" fill="#f8f4ea"/><rect x="0" y="26" width="24" height="41" fill="#f8f4ea"/>
+          <rect x="168" y="108" width="24" height="42" fill="#f8f4ea"/><rect x="168" y="67" width="24" height="41" fill="#f8f4ea"/><rect x="168" y="26" width="24" height="41" fill="#f8f4ea"/>
         </g>
-        <rect x="2" y="126" width="20" height="10" fill="#8c6239"/>
-        <rect x="2" y="85" width="20" height="10" fill="#8c6239"/>
-        <rect x="2" y="44" width="20" height="10" fill="#e08838"/>
-        <rect x="170" y="126" width="20" height="10" fill="#c0392b"/>
-        <rect x="170" y="85" width="20" height="10" fill="#3f8f5b"/>
-        <rect x="170" y="44" width="20" height="10" fill="#2c4d87"/>
-        <rect x="54" y="55" width="18" height="14" fill="#c0392b"/>
-        <rect x="58" y="47" width="4" height="8" fill="#c0392b"/><rect x="64" y="47" width="4" height="8" fill="#c0392b"/>
-        <rect x="118" y="92" width="18" height="14" fill="#3f8f5b"/>
+        <rect x="2" y="112" width="20" height="9" fill="#8c6239"/><rect x="2" y="71" width="20" height="9" fill="#e08838"/><rect x="2" y="30" width="20" height="9" fill="#e08838"/>
+        <rect x="170" y="112" width="20" height="9" fill="#c0392b"/><rect x="170" y="71" width="20" height="9" fill="#3f8f5b"/><rect x="170" y="30" width="20" height="9" fill="#2c4d87"/>
+        <rect x="54" y="48" width="18" height="13" fill="#c0392b"/><rect x="118" y="80" width="18" height="13" fill="#3f8f5b"/>
       </g>
-      <g transform="translate(270,112) rotate(14)">
-        <rect width="50" height="50" rx="10" fill="#ffffff" stroke="#cfc5b2" stroke-width="2"/>
-        <g fill="#2a2520"><circle cx="14" cy="14" r="4.5"/><circle cx="36" cy="14" r="4.5"/><circle cx="25" cy="25" r="4.5"/><circle cx="14" cy="36" r="4.5"/><circle cx="36" cy="36" r="4.5"/></g>
+      <g transform="translate(282,102) rotate(14)">
+        <rect width="46" height="46" rx="10" fill="#fff" stroke="#cfc5b2" stroke-width="2"/>
+        <g fill="#2a2520"><circle cx="13" cy="13" r="4"/><circle cx="33" cy="13" r="4"/><circle cx="23" cy="23" r="4"/><circle cx="13" cy="33" r="4"/><circle cx="33" cy="33" r="4"/></g>
       </g>
-      <g transform="translate(326,96) rotate(-10)">
-        <rect width="50" height="50" rx="10" fill="#ffffff" stroke="#cfc5b2" stroke-width="2"/>
-        <g fill="#b5382b"><circle cx="14" cy="13" r="4.2"/><circle cx="36" cy="13" r="4.2"/><circle cx="14" cy="25" r="4.2"/><circle cx="36" cy="25" r="4.2"/><circle cx="14" cy="37" r="4.2"/><circle cx="36" cy="37" r="4.2"/></g>
+      <g transform="translate(334,88) rotate(-10)">
+        <rect width="46" height="46" rx="10" fill="#fff" stroke="#cfc5b2" stroke-width="2"/>
+        <g fill="#b5382b"><circle cx="13" cy="12" r="3.8"/><circle cx="33" cy="12" r="3.8"/><circle cx="13" cy="23" r="3.8"/><circle cx="33" cy="23" r="3.8"/><circle cx="13" cy="34" r="3.8"/><circle cx="33" cy="34" r="3.8"/></g>
+      </g>
+    </svg>`;
+
+  const ART_DDZ = `
+    <svg viewBox="0 0 420 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="420" height="180" fill="#ede7da"/>
+      <circle cx="330" cy="140" r="90" fill="rgba(43,76,63,.08)"/>
+      <g transform="translate(134,22) rotate(-13 45 65)">
+        <rect width="90" height="126" rx="9" fill="#fffdf8" stroke="#c9bfae" stroke-width="2"/>
+        <text x="10" y="32" font-size="26" font-weight="bold" fill="#2a2520" font-family="serif">A</text>
+        <text x="11" y="52" font-size="20" fill="#2a2520">♠</text>
+        <text x="45" y="84" font-size="38" text-anchor="middle" fill="#2a2520">♠</text>
+      </g>
+      <g transform="translate(196,16) rotate(10 45 65)">
+        <rect width="90" height="126" rx="9" fill="#fffdf8" stroke="#b5382b" stroke-width="2.5"/>
+        <rect x="4" y="4" width="82" height="118" rx="6" fill="none" stroke="rgba(181,56,43,.35)"/>
+        <text x="45" y="46" text-anchor="middle" font-size="22" font-weight="bold" fill="#b5382b" font-family="serif">大王</text>
+        <text x="45" y="96" text-anchor="middle" font-size="38" fill="#b5382b">★</text>
+      </g>
+      <g transform="translate(44,124)">
+        <rect width="36" height="36" rx="6" fill="#b5382b" transform="rotate(-5)"/>
+        <text x="18" y="25" text-anchor="middle" font-size="21" fill="#fff7ed" font-family="Songti SC, SimSun, serif">斗</text>
+      </g>
+    </svg>`;
+
+  const ART_LUDO = `
+    <svg viewBox="0 0 420 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="420" height="180" fill="#ece6d8"/>
+      <g transform="translate(130,4) rotate(6 86 86)">
+        <rect width="172" height="172" rx="10" fill="#faf7f0" stroke="#3a3228" stroke-width="2.5"/>
+        <rect x="4" y="4" width="50" height="50" fill="#c0392b" opacity=".85"/>
+        <rect x="118" y="4" width="50" height="50" fill="#c99a1b" opacity=".85"/>
+        <rect x="4" y="118" width="50" height="50" fill="#2c4d87" opacity=".85"/>
+        <rect x="118" y="118" width="50" height="50" fill="#3d7a52" opacity=".85"/>
+        <rect x="54" y="4" width="64" height="64" fill="#fffdf8" stroke="#c9bfae"/>
+        <rect x="54" y="104" width="64" height="64" fill="#fffdf8" stroke="#c9bfae"/>
+        <rect x="4" y="54" width="64" height="64" fill="#fffdf8" stroke="#c9bfae"/>
+        <rect x="104" y="54" width="64" height="64" fill="#fffdf8" stroke="#c9bfae"/>
+        <polygon points="68,68 104,86 68,104" fill="#c0392b"/>
+        <polygon points="104,68 68,86 104,104" fill="#2c4d87"/>
+        <polygon points="86,50 68,86 104,86" fill="#c99a1b"/>
+        <polygon points="86,122 68,86 104,86" fill="#3d7a52"/>
+        <g stroke="#fff"><circle cx="29" cy="29" r="11" fill="#fff"/><circle cx="143" cy="29" r="11" fill="#fff"/><circle cx="29" cy="143" r="11" fill="#fff"/><circle cx="143" cy="143" r="11" fill="#fff"/></g>
+        <circle cx="29" cy="29" r="6" fill="#c0392b"/><circle cx="143" cy="29" r="6" fill="#c99a1b"/>
+        <circle cx="29" cy="143" r="6" fill="#2c4d87"/><circle cx="143" cy="143" r="6" fill="#3d7a52"/>
+        <circle cx="72" cy="86" r="6" fill="#c0392b"/><circle cx="72" cy="20" r="6" fill="#c0392b"/>
+        <circle cx="72" cy="38" r="6" fill="#c99a1b"/>
+      </g>
+      <g transform="translate(300,114) rotate(-12)">
+        <rect width="46" height="46" rx="10" fill="#fff" stroke="#cfc5b2" stroke-width="2"/>
+        <g fill="#b5382b"><circle cx="13" cy="12" r="3.8"/><circle cx="33" cy="12" r="3.8"/><circle cx="13" cy="23" r="3.8"/><circle cx="33" cy="23" r="3.8"/><circle cx="13" cy="34" r="3.8"/><circle cx="33" cy="34" r="3.8"/></g>
+      </g>
+      <g transform="translate(52,126)">
+        <rect width="36" height="36" rx="6" fill="#b5382b" transform="rotate(-5)"/>
+        <text x="18" y="25" text-anchor="middle" font-size="21" fill="#fff7ed" font-family="Songti SC, SimSun, serif">飞</text>
       </g>
     </svg>`;
 
   // 后续新增游戏时，只需向此数组追加一项
   const GAMES = [
-    {
-      id: "wuziqi",
-      name: "五子棋",
-      seal: "弈",
-      url: "/stgblog/wuziqi/",
-      tags: ["联机匹配", "人机对弈"],
-      desc: "支持在线大厅邀请对战与人机三种棋力，带实时胜率曲线与对局复盘。",
-      art: ART_GOMOKU
-    },
-    {
-      id: "richness",
-      name: "大富翁",
-      seal: "富",
-      url: "/stgblog/richness/",
-      tags: ["单机人机", "买地收租"],
-      desc: "经典 40 格棋盘复刻：掷骰买地、盖房垄断、股票式交易与抵押，和电脑斗智收租。",
-      art: ART_RICH
-    }
+    { id: "wuziqi", name: "五子棋", seal: "弈", url: "/stgblog/wuziqi/", tags: ["联机匹配", "人机对弈"], desc: "在线大厅邀请对战与三种棋力人机，带实时胜率曲线与每手复盘折线图。", art: ART_GOMOKU },
+    { id: "richness", name: "大富翁", seal: "富", url: "/stgblog/richness/", tags: ["单机人机", "买地收租"], desc: "经典 40 格棋盘：掷骰买地、盖房垄断、抵押赎回与地产交易，和电脑斗智收租。", art: ART_RICH },
+    { id: "doudizhu", name: "斗地主", seal: "斗", url: "/stgblog/doudizhu/", tags: ["单机人机", "经典扑克"], desc: "经典三人斗地主，智能叫分、炸弹王炸、飞机顺子连对，自带出牌提示与记牌辅助。", art: ART_DDZ },
+    { id: "feixingqi", name: "飞行棋", seal: "飞", url: "/stgblog/feixingqi/", tags: ["单机人机", "四人棋局"], desc: "四色航线经典飞行棋：掷 6 起飞、同色跳格、虚线飞行航道与撞机回库，支持 1～3 位电脑。", art: ART_LUDO }
   ];
 
   const grid = document.getElementById("gameGrid");
-  document.getElementById("countPill").textContent = "共 " + GAMES.length + " 款";
+  document.getElementById("countPill").textContent = "共 " + GAMES.length + " 款游戏";
   grid.innerHTML = GAMES.map(g => `
     <a class="card" href="${g.url}">
       <div class="card-art">${g.art}</div>
@@ -195,6 +222,48 @@
       </div>
     </a>
   `).join("");
+
+  const escH = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const authBar = document.getElementById("authBar");
+  function renderAuthBar(u) {
+    if (u) {
+      authBar.innerHTML = `
+        <div class="auth-left">
+          <div class="auth-av in">${escH(u.username.slice(0, 1))}</div>
+          <div>
+            <div class="auth-title">${escH(u.username)} · 已连接主站</div>
+            <div class="auth-desc">各游戏中的名字已与主站账号同步</div>
+          </div>
+        </div>
+        <div class="auth-actions">
+          <a class="btn btn-sm" href="/stgblog/">前往主站 ↗</a>
+          <button class="btn btn-sm" id="hubLogout">退出登录</button>
+        </div>`;
+      document.getElementById("hubLogout").onclick = async () => { await window.StgAuth.logout(); };
+    } else {
+      authBar.innerHTML = `
+        <div class="auth-left">
+          <div class="auth-av">游</div>
+          <div>
+            <div class="auth-title">当前未登录主站账号</div>
+            <div class="auth-desc">登录或注册后，所有游戏将自动使用你的主站用户名</div>
+          </div>
+        </div>
+        <div class="auth-actions">
+          <button class="btn" id="hubLoginBtn">登录</button>
+          <button class="btn btn-primary" id="hubRegBtn">注册</button>
+        </div>`;
+      document.getElementById("hubLoginBtn").onclick = () => window.StgAuth.openAuthModal({ mode: "login" });
+      document.getElementById("hubRegBtn").onclick = () => window.StgAuth.openAuthModal({ mode: "register" });
+    }
+  }
+  if (window.StgAuth) {
+    renderAuthBar(window.StgAuth.getUser());
+    window.StgAuth.onChange(renderAuthBar);
+    window.StgAuth.reconcile();
+  } else {
+    authBar.innerHTML = '<div class="auth-desc">账号模块加载失败</div>';
+  }
 })();
 </script>
 </body>
