@@ -39,7 +39,7 @@
 
     .app {
       position: relative; z-index: 1; width: 100%; height: 100%;
-      max-width: 620px; margin: 0 auto;
+      max-width: 880px; margin: 0 auto;
       display: flex; flex-direction: column;
       padding: calc(16px + env(safe-area-inset-top)) 20px calc(14px + env(safe-area-inset-bottom));
     }
@@ -77,16 +77,78 @@
     .turn-stone.w { background: radial-gradient(circle at 35% 30%, #fff, #dcd5c7 75%); box-shadow: 0 1px 2px rgba(0,0,0,.18); }
     .status-meta { font-size: 12px; color: var(--ink-muted); letter-spacing: .03em; }
 
-    .stage { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 14px 0; }
+    .stage { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 12px 0; }
+    .board-stage { display: block; padding: 12px 0; position: relative; }
+    .board-viewport { width: 100%; height: 100%; overflow: auto; display: flex; border-radius: 8px; scrollbar-width: thin; }
+    .board-viewport::-webkit-scrollbar { width: 6px; height: 6px; }
+    .board-viewport::-webkit-scrollbar-thumb { background: rgba(42,37,32,.16); border-radius: 3px; }
+    .board-pad { margin: auto; padding: 4px; flex: 0 0 auto; }
+    .zoom-fab {
+      position: absolute; right: 12px; bottom: 20px; z-index: 6; display: flex; align-items: center;
+      background: rgba(251,249,245,.94); border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden;
+      box-shadow: 0 3px 10px rgba(40,30,15,.1); backdrop-filter: blur(4px);
+    }
+    .zbtn { border: 0; background: none; font-family: inherit; font-size: 15px; color: var(--ink); padding: 5px 11px; cursor: pointer; }
+    .zbtn:hover { background: var(--surface-2); }
+    .zlabel { font-size: 11px; min-width: 44px; padding: 5px 6px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); color: var(--ink-soft); }
+
+    /* 顶部图标按钮 */
+    .top-right { display: flex; align-items: center; gap: 16px; }
+    .icon-btn {
+      width: 32px; height: 32px; border-radius: 8px; border: 1px solid transparent; background: transparent;
+      color: var(--ink-soft); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background .15s;
+    }
+    .icon-btn:hover { background: var(--surface-2); color: var(--ink); border-color: var(--line); }
+
+    /* 胜率条 */
+    .wr-bar-wrap { display: flex; align-items: center; gap: 10px; padding: 7px 2px 0; flex: 0 0 auto; cursor: pointer; }
+    .wr-side { font-size: 12px; font-weight: 600; color: var(--ink-soft); min-width: 48px; display: flex; align-items: center; gap: 5px; }
+    .wr-side.right { justify-content: flex-end; }
+    .wr-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .wr-dot.b { background: #1e1e1e; }
+    .wr-dot.w { background: #f8f5ee; box-shadow: 0 0 0 1px rgba(0,0,0,.28); }
+    .wr-track {
+      flex: 1 1 auto; height: 10px; border-radius: 6px; overflow: hidden; display: flex;
+      border: 1px solid rgba(42,37,32,.25); background: #f5f1e8;
+    }
+    .wr-black { height: 100%; background: linear-gradient(90deg, #232323, #3b3b3b); transition: width .35s ease; }
+    .wr-white { flex: 1; height: 100%; background: #f5f1e8; }
+
+    /* 设置与战绩 */
+    .set-sec { text-align: left; margin-bottom: 16px; }
+    .set-title { font-family: var(--serif); font-size: 14px; font-weight: 700; color: var(--ink-muted); letter-spacing: .1em; margin-bottom: 9px; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
+    .set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 9px 0; font-size: 13px; color: var(--ink); }
+    .set-row .lbl { color: var(--ink-soft); flex: 0 0 auto; }
+    .key-btn { min-width: 74px; font-variant-numeric: tabular-nums; }
+    .key-btn.listening { background: var(--seal); border-color: var(--seal); color: #fff; }
+    .mini-tip { font-size: 11px; color: var(--ink-muted); line-height: 1.5; margin-top: 4px; text-align: left; }
+    .modal-close-row { display: flex; justify-content: flex-end; margin-top: 12px; }
+    .stats-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+    .stat-cell { background: var(--surface-2); border-radius: 8px; padding: 9px 6px; text-align: center; }
+    .stat-num { font-size: 18px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .stat-lbl { font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
+    .rec-list { max-height: 42vh; overflow-y: auto; text-align: left; border-top: 1px solid var(--line); margin-top: 8px; }
+    .rec-item { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid rgba(42,37,32,.07); cursor: pointer; }
+    .rec-item:hover { background: rgba(236,230,218,.45); }
+    .res-badge { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex: 0 0 auto; }
+    .res-badge.win { background: #e9f2ec; color: var(--green); }
+    .res-badge.loss { background: #f9e9e6; color: var(--seal); }
+    .res-badge.draw { background: #eeeae2; color: var(--ink-muted); }
+    .rec-meta { flex: 1; min-width: 0; }
+    .rec-t1 { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .rec-t2 { font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
+    .wr-svg-wrap { position: relative; margin-top: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
+    .wr-tip-box { font-size: 12px; color: var(--ink-soft); margin-top: 6px; text-align: center; font-variant-numeric: tabular-nums; }
+    .btn-back { margin-top: 10px; }
     .board-frame {
       padding: 9px; border-radius: 7px; line-height: 0; flex: 0 0 auto;
       background: linear-gradient(145deg, #9e6c3c 0%, #875829 55%, #764a20 100%);
       box-shadow: 0 18px 38px rgba(64, 40, 18, .17), 0 3px 8px rgba(64, 40, 18, .12), inset 0 1px 0 rgba(255,255,255,.22);
     }
-    #board { display: block; border-radius: 3px; touch-action: manipulation; cursor: pointer; }
+    #board { display: block; border-radius: 3px; touch-action: none; cursor: pointer; }
 
     .lobby {
-      width: 100%; max-height: 100%; display: flex; flex-direction: column;
+      width: 100%; max-width: 620px; margin: 0 auto; max-height: 100%; display: flex; flex-direction: column;
       background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
       box-shadow: 0 12px 30px rgba(60, 44, 24, .06); overflow: hidden;
     }
@@ -122,10 +184,6 @@
     .empty-state .big { font-family: var(--serif); font-size: 17px; color: var(--ink-soft); letter-spacing: .1em; margin-bottom: 8px; }
     .empty-state p { font-size: 12px; line-height: 1.6; margin-bottom: 14px; }
 
-    .dock {
-      flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 9px 12px;
-      padding-top: 11px; border-top: 1px solid var(--line); min-height: 56px;
-    }
     .btn {
       border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
       font-family: inherit; font-size: 13px; font-weight: 500; letter-spacing: .04em;
@@ -188,19 +246,31 @@
 
     [hidden] { display: none !important; }
 
+    .quick-btn {
+      border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-soft);
+      font-family: inherit; font-size: 12px; padding: 3px 9px; border-radius: 5px; cursor: pointer; white-space: nowrap;
+    }
+    .quick-btn:hover { background: var(--surface-2); color: var(--ink); }
+    .quick-btn.ink { background: var(--ink); color: #f8f4ec; border-color: var(--ink); }
     @media (max-width: 480px) {
-      .app { padding: calc(14px + env(safe-area-inset-top)) 14px calc(10px + env(safe-area-inset-bottom)); }
-      .brand h1 { font-size: 25px; letter-spacing: .16em; }
-      .seal-stamp { width: 23px; height: 23px; font-size: 15px; }
-      .tabs { gap: 14px; }
-      .tabs button { font-size: 14px; letter-spacing: .05em; }
-      .stage { padding: 10px 0; }
+      .app { padding: calc(12px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom)); }
+      .brand h1 { font-size: 22px; letter-spacing: .12em; }
+      .brand { gap: 6px; }
+      .seal-stamp { width: 21px; height: 21px; font-size: 14px; }
+      .top-right { gap: 8px; }
+      .tabs { gap: 11px; }
+      .tabs button { font-size: 13px; letter-spacing: 0; }
+      .icon-btn { width: 28px; height: 28px; }
+      .status-bar { padding: 8px 1px 7px; margin-top: 2px; }
+      .status-left { font-size: 12px; gap: 6px; }
+      .status-meta { font-size: 11px; }
+      .quick-btn { font-size: 11px; padding: 3px 7px; }
+      .stage { padding: 8px 0; }
+      .board-stage { padding: 8px 0; }
       .lobby-head { padding: 14px 15px 11px; }
       .lobby-list { padding: 2px 15px 6px; }
-      .dock { gap: 8px 10px; padding-top: 9px; }
       .seg button { padding: 6px 10px; font-size: 12px; }
-      .btn { padding: 7px 12px; font-size: 12px; }
-      .dock-label { display: none; }
+      .modal { padding: 22px 18px 16px; max-height: 88dvh; overflow-y: auto; }
     }
   </style>
 </head>
@@ -212,20 +282,45 @@
       <h1>五子棋</h1>
       <span class="seal-stamp">弈</span>
     </div>
-    <nav class="tabs">
-      <button id="modeAiBtn" class="active">人机</button>
-      <button id="modeOnlineBtn">对弈大厅<span class="online-badge" id="onlineBadge" style="display:none">0</span></button>
-    </nav>
+    <div class="top-right">
+      <nav class="tabs">
+        <button id="modeAiBtn" class="active">人机</button>
+        <button id="modeOnlineBtn">对弈大厅<span class="online-badge" id="onlineBadge" style="display:none">0</span></button>
+      </nav>
+      <div style="display:flex;gap:2px">
+        <button class="icon-btn" id="recordsBtn" title="战绩记录">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+        </button>
+        <button class="icon-btn" id="settingsBtn" title="设置">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
   </header>
 
   <div class="status-bar">
-    <div class="status-left"><span class="turn-stone b" id="turnStone"></span><span id="statusText">黑棋先行</span></div>
-    <span class="status-meta" id="statusMeta"></span>
+    <div class="status-left"><span class="turn-stone b" id="turnStone"></span><span id="statusText">黑棋先行</span><span class="status-meta" id="statusMeta" style="margin-left:4px"></span></div>
+    <div id="statusActions" style="display:flex;gap:5px;flex:0 0 auto"></div>
   </div>
 
-  <main class="stage" id="boardStage">
-    <div class="board-frame">
-      <canvas id="board"></canvas>
+  <div class="wr-bar-wrap" id="wrBarWrap" title="点击查看胜率走势曲线">
+    <span class="wr-side"><span class="wr-dot b"></span><span id="wrBlackTxt">黑 52%</span></span>
+    <div class="wr-track"><div class="wr-black" id="wrBlackSeg" style="width:52%"></div><div class="wr-white"></div></div>
+    <span class="wr-side right"><span id="wrWhiteTxt">48%</span><span class="wr-dot w"></span></span>
+  </div>
+
+  <main class="stage board-stage" id="boardStage">
+    <div class="board-viewport" id="boardViewport">
+      <div class="board-pad" id="boardPad">
+        <div class="board-frame" id="boardFrame">
+          <canvas id="board"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="zoom-fab">
+      <button class="zbtn" id="zOut" title="缩小">−</button>
+      <button class="zbtn zlabel" id="zLabel" title="恢复 100%">100%</button>
+      <button class="zbtn" id="zIn" title="放大">+</button>
     </div>
   </main>
 
@@ -245,7 +340,6 @@
     </section>
   </main>
 
-  <footer class="dock" id="dock"></footer>
 </div>
 
 <div class="overlay" id="overlay">
@@ -260,6 +354,8 @@
   const SB_WS = "wss://dbtdguasdbmlzpodfeht.supabase.co/realtime/v1/websocket?apikey=sb_publishable_skyyIapm1MfIpT5R5NcleQ_-reVf604&vsn=1.0.0";
   const LOBBY = "realtime:wuziqi:lobby";
   const BLOCK_KEY = "wuziqi_invite_blocks";
+  const SET_KEY = "wuziqi_settings_v1";
+  const REC_KEY = "wuziqi_records_v1";
   const DIRS = [[1,0],[0,1],[1,1],[1,-1]];
 
   // ── 身份 ────────────────────────────────────────────────────────────
@@ -294,6 +390,33 @@
   let incomingInvite = null;  // {id, fromUid, fromName, room}
   let editingName = false;
 
+  // 设置与缩放
+  const DEFAULT_KEYS = () => ({
+    in: { key: "=", ctrl: false, alt: false, shift: false },
+    out: { key: "-", ctrl: false, alt: false, shift: false },
+    reset: { key: "0", ctrl: false, alt: false, shift: false }
+  });
+  let settings = { difficulty: "normal", aiSide: "white", zoomMode: "wheel", wheelCtrl: false, keys: DEFAULT_KEYS(), zoom: 1 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(SET_KEY) || "null");
+    if (saved && typeof saved === "object") {
+      settings = Object.assign(settings, saved);
+      settings.keys = Object.assign(DEFAULT_KEYS(), saved.keys || {});
+    }
+  } catch {}
+  difficulty = settings.difficulty || "normal";
+  aiSide = settings.aiSide === "black" ? BLACK : WHITE;
+  let zoom = Math.min(2.6, Math.max(0.6, Number(settings.zoom) || 1));
+  function saveSettings() {
+    settings.zoom = Math.round(zoom * 100) / 100;
+    try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch {}
+  }
+
+  // 胜率曲线与对局存档
+  let wrSeries = [], gameSaved = false, gameStartTs = Date.now();
+  let records = [];
+  try { records = JSON.parse(localStorage.getItem(REC_KEY) || "[]") || []; } catch { records = []; }
+
   function emptyBoard() { return Array.from({ length: N }, () => new Array(N).fill(EMPTY)); }
   function other(c) { return c === BLACK ? WHITE : BLACK; }
   function inb(x, y) { return x >= 0 && x < N && y >= 0 && y < N; }
@@ -303,7 +426,8 @@
   const $ = (id) => document.getElementById(id);
   const canvas = $("board"), ctx = canvas.getContext("2d");
   const boardStage = $("boardStage"), lobbyStage = $("lobbyStage");
-  const dock = $("dock"), statusText = $("statusText"), statusMeta = $("statusMeta"), turnStone = $("turnStone");
+  const boardViewport = $("boardViewport");
+  const statusActions = $("statusActions"), statusText = $("statusText"), statusMeta = $("statusMeta"), turnStone = $("turnStone");
   const overlay = $("overlay"), modalBox = $("modalBox"), toastEl = $("toast"), lobbyList = $("lobbyList");
   let toastTimer = null;
   function toast(msg) {
@@ -314,18 +438,44 @@
   function hideModal() { overlay.classList.remove("open"); }
 
   // ── 棋盘绘制 ────────────────────────────────────────────────────────
-  let cssSize = 300, pad = 0, cell = 0, dpr = 1;
+  let cssSize = 300, baseSize = 300, pad = 0, cell = 0, dpr = 1;
   function resize() {
     if (boardStage.hidden) return;
-    const availW = Math.max(200, window.innerWidth - 40 - 24);
-    const topH = 44 + 12, statusH = 38 + 8, dockH = 66;
-    const availH = Math.max(200, window.innerHeight - 30 - topH - statusH - dockH - 30 - 26);
-    cssSize = Math.floor(Math.min(availW, availH, 590));
+    // 用视口可用空间直接测量，不再预留底部 dock 高度
+    const availW = Math.max(200, (boardViewport.clientWidth || window.innerWidth - 40) - 26);
+    const availH = Math.max(200, (boardViewport.clientHeight || window.innerHeight - 200) - 26);
+    baseSize = Math.floor(Math.min(availW, availH, 900));
+    applyZoom(false);
+  }
+  function applyZoom(rerender = true) {
+    cssSize = Math.round(baseSize * zoom);
     dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     canvas.style.width = cssSize + "px"; canvas.style.height = cssSize + "px";
     canvas.width = Math.round(cssSize * dpr); canvas.height = Math.round(cssSize * dpr);
     pad = cssSize * 0.066; cell = (cssSize - pad * 2) / (N - 1);
+    const zl = $("zLabel"); if (zl) zl.textContent = Math.round(zoom * 100) + "%";
     draw();
+  }
+  function centerBoardScroll() {
+    requestAnimationFrame(() => {
+      boardViewport.scrollLeft = Math.max(0, (boardViewport.scrollWidth - boardViewport.clientWidth) / 2);
+      boardViewport.scrollTop = Math.max(0, (boardViewport.scrollHeight - boardViewport.clientHeight) / 2);
+    });
+  }
+  function setZoom(next, anchor) {
+    const clamped = Math.min(2.6, Math.max(0.6, Math.round(next * 100) / 100));
+    const rect = boardViewport.getBoundingClientRect();
+    const cx = anchor ? anchor.x : rect.left + rect.width / 2;
+    const cy = anchor ? anchor.y : rect.top + rect.height / 2;
+    const beforeX = boardViewport.scrollLeft + (cx - rect.left);
+    const beforeY = boardViewport.scrollTop + (cy - rect.top);
+    const oldTotalW = boardViewport.scrollWidth || 1, oldTotalH = boardViewport.scrollHeight || 1;
+    const ratioX = beforeX / oldTotalW, ratioY = beforeY / oldTotalH;
+    zoom = clamped;
+    applyZoom();
+    boardViewport.scrollLeft = ratioX * boardViewport.scrollWidth - (cx - rect.left);
+    boardViewport.scrollTop = ratioY * boardViewport.scrollHeight - (cy - rect.top);
+    saveSettings();
   }
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -401,33 +551,72 @@
     history.push({ x, y, color });
     lastMove = { x, y, color };
     const wl = checkWin(x, y, color);
-    if (wl) { gameOver = true; winner = color; winLine = wl; draw(); refreshUI(); onGameEnd(); return true; }
-    if (history.length === N * N) { gameOver = true; winner = 0; draw(); refreshUI(); onGameEnd(); return true; }
+    if (wl) {
+      gameOver = true; winner = color; winLine = wl;
+      wrSeries.push(1);
+      draw(); refreshUI(); onGameEnd(); return true;
+    }
+    if (history.length === N * N) {
+      gameOver = true; winner = 0;
+      wrSeries.push(estimateBlackWR(board));
+      draw(); refreshUI(); onGameEnd(); return true;
+    }
+    wrSeries.push(estimateBlackWR(board));
     turn = other(color);
     draw(); refreshUI();
     if (mode === "online" && !fromNet) rt.send(onlineRoom, "move", { x, y, color, seq: history.length - 1 });
     if (mode === "ai" && turn === aiSide) scheduleAi();
     return true;
   }
-  function onGameEnd() {
+  function outcomeForMe() {
+    if (winner === 0) return "draw";
+    const myColor = mode === "ai" ? other(aiSide) : onlineRole;
+    return winner === myColor ? "win" : "loss";
+  }
+  function saveCurrentRecord() {
+    if (gameSaved) return;
+    gameSaved = true;
+    if (history.length === 0) return;
+    const dur = Math.max(1, Math.round((Date.now() - gameStartTs) / 1000));
+    const diffLabel = difficulty === "easy" ? "入门" : difficulty === "normal" ? "熟手" : "高手";
+    const rec = {
+      id: "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      ts: Date.now(), user: myName, mode,
+      opp: mode === "ai" ? "AI · " + diffLabel : (opponentName || "棋友"),
+      myColor: mode === "ai" ? other(aiSide) : onlineRole,
+      result: outcomeForMe(),
+      moves: history.map(m => ({ x: m.x, y: m.y, color: m.color })),
+      wr: wrSeries.slice(),
+      dur
+    };
+    records.unshift(rec);
+    if (records.length > 150) records = records.slice(0, 150);
+    try { localStorage.setItem(REC_KEY, JSON.stringify(records)); } catch {}
+  }
+  function onGameEnd(subOverride) {
+    saveCurrentRecord();
     syncPresence();
     setTimeout(() => {
       let title, sub = "", iconWhite = winner === WHITE;
       if (winner === 0) { title = "和棋"; sub = "势均力敌"; }
       else if (mode === "ai") { title = winner !== aiSide ? "你赢了" : "惜败一筹"; }
       else { title = winner === onlineRole ? "你赢了" : "对手获胜"; sub = opponentName ? "对手：" + opponentName : ""; }
+      if (subOverride) sub = subOverride;
       showModal(
-        '<div class="duel-motif"><i class="' + (iconWhite ? "w" : "b") + '"></i></div>' +
-        '<h2>' + title + '</h2>' + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '<div class="sub"></div>') +
+        '<h2 style="margin-bottom:6px">' + title + '</h2>' + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '<div class="sub" style="margin-bottom:8px"></div>') +
+        curveHtml(wrSeries, true) +
         '<div class="row-center"><button class="btn btn-ink" id="mAgain">再来一局</button><button class="btn" id="mClose">' + (mode === "online" ? "返回大厅" : "关闭") + '</button></div>'
       );
+      bindCurveScrubber(wrSeries);
       $("mAgain").onclick = () => { hideModal(); rematch(); };
       $("mClose").onclick = () => { hideModal(); if (mode === "online") leaveOnlineGame(); };
-    }, 280);
+    }, 260);
   }
   function resetBoard() {
     clearTimeout(aiTimer); aiThinking = false;
     board = emptyBoard(); turn = BLACK; history = []; gameOver = false; winner = 0; winLine = []; lastMove = null;
+    gameSaved = false; gameStartTs = Date.now();
+    wrSeries = [estimateBlackWR(board)];
     draw(); refreshUI();
   }
   function rematch() {
@@ -450,7 +639,76 @@
     }
     lastMove = history.length ? history[history.length - 1] : null;
     turn = other(aiSide);
+    wrSeries = wrSeries.slice(0, history.length + 1);
     draw(); refreshUI();
+  }
+
+  // ── 预计胜率与曲线 ──────────────────────────────────────────────────
+  function estimateBlackWR(b) {
+    let pb = 0, pw = 0;
+    for (const [x, y] of candidates(b)) {
+      pb += Math.min(pointScore(b, x, y, BLACK), 400000);
+      pw += Math.min(pointScore(b, x, y, WHITE), 400000);
+    }
+    const n = history.length;
+    const d = Math.log((pb + 3000) / (pw + 3000));
+    const k = Math.min(1, n / 10) * 0.62;
+    return 1 / (1 + Math.exp(-k * d - 0.1));
+  }
+  function updateWrBar() {
+    const raw = (wrSeries.length && wrSeries[wrSeries.length - 1] != null) ? wrSeries[wrSeries.length - 1] : estimateBlackWR(board);
+    const pct = gameOver ? (winner === BLACK ? 100 : winner === WHITE ? 0 : Math.round(raw * 100)) : Math.max(1, Math.min(99, Math.round(raw * 100)));
+    $("wrBlackTxt").textContent = "黑 " + pct + "%";
+    $("wrWhiteTxt").textContent = (100 - pct) + "%";
+    $("wrBlackSeg").style.width = pct + "%";
+  }
+  function curveHtml(series, compact) {
+    const W = 320, H = compact ? 118 : 150;
+    const L = 30, R = 12, T = 12, B = 22;
+    const n = Math.max(1, series.length - 1);
+    const X = i => (L + (W - L - R) * (i / n)).toFixed(1);
+    const Y = v => (T + (H - T - B) * (1 - v)).toFixed(1);
+    const pts = series.map((v, i) => X(i) + "," + Y(v));
+    const area = L + "," + (H - B) + " " + pts.join(" ") + " " + (L + (W - L - R)) + "," + (H - B);
+    const grid = [0, 0.5, 1].map(g =>
+      '<line x1="' + L + '" y1="' + Y(g) + '" x2="' + (W - R) + '" y2="' + Y(g) + '" stroke="' + (g === 0.5 ? "rgba(181,56,43,.35)" : "rgba(42,37,32,.12)") + '" stroke-dasharray="' + (g === 0.5 ? "4 3" : "") + '"/>' +
+      '<text x="' + (L - 5) + '" y="' + (parseFloat(Y(g)) + 3.5) + '" text-anchor="end" font-size="9" fill="#8f8477">' + (g * 100) + '%</text>'
+    ).join("");
+    const last = series[series.length - 1] || 0;
+    return '<div class="wr-svg-wrap"><svg class="wr-svg" viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" style="display:block;touch-action:none">' +
+      grid +
+      '<polygon points="' + area + '" fill="rgba(42,37,32,.07)"/>' +
+      '<polyline points="' + pts.join(" ") + '" fill="none" stroke="#2a2520" stroke-width="2" stroke-linejoin="round"/>' +
+      '<circle class="wr-end-dot" cx="' + X(series.length - 1) + '" cy="' + Y(last) + '" r="3.4" fill="#b5382b"/>' +
+      '<line class="wr-cross" x1="0" y1="' + T + '" x2="0" y2="' + (H - B) + '" stroke="#b5382b" stroke-width="1" stroke-dasharray="2 2" style="display:none"/>' +
+      '<circle class="wr-cur-dot" cx="0" cy="0" r="4" fill="#b5382b" stroke="#fff" stroke-width="1.5" style="display:none"/>' +
+      '<text x="' + L + '" y="' + (H - 5) + '" font-size="9" fill="#8f8477">开局</text>' +
+      '<text x="' + (W - R) + '" y="' + (H - 5) + '" text-anchor="end" font-size="9" fill="#8f8477">' + (series.length - 1) + ' 手</text>' +
+      '</svg><div class="wr-tip-box">黑棋胜率 ' + Math.round(last * 100) + '% · 共 ' + (series.length - 1) + ' 手（可滑动查看每手）</div></div>';
+  }
+  function bindCurveScrubber(series) {
+    const svg = modalBox.querySelector(".wr-svg");
+    if (!svg) return;
+    const W = 320, L = 30, R = 12, H = parseFloat(svg.getAttribute("viewBox").split(" ")[3]), T = 12, B = 22;
+    const n = Math.max(1, series.length - 1);
+    const cross = svg.querySelector(".wr-cross"), dot = svg.querySelector(".wr-cur-dot"), tip = modalBox.querySelector(".wr-tip-box");
+    const showAt = (idx) => {
+      idx = Math.max(0, Math.min(series.length - 1, idx));
+      const px = L + (W - L - R) * (idx / n);
+      const py = T + (H - T - B) * (1 - series[idx]);
+      cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.style.display = "";
+      dot.setAttribute("cx", px); dot.setAttribute("cy", py); dot.style.display = "";
+      const bPct = Math.round(series[idx] * 100);
+      tip.textContent = (idx === 0 ? "开局" : "第 " + idx + " 手") + " · 黑 " + bPct + "% / 白 " + (100 - bPct) + "%";
+    };
+    const onMove = (clientX) => {
+      const r = svg.getBoundingClientRect();
+      const sx = (clientX - r.left) * (W / r.width);
+      const idx = Math.round(((sx - L) / (W - L - R)) * n);
+      showAt(idx);
+    };
+    svg.addEventListener("pointermove", e => onMove(e.clientX));
+    svg.addEventListener("pointerdown", e => onMove(e.clientX));
   }
 
   // ── AI ──────────────────────────────────────────────────────────────
@@ -876,11 +1134,11 @@
   }
   function showBoardScreen() {
     lobbyStage.hidden = true; boardStage.hidden = false;
-    resize(); refreshUI(); renderDock();
+    resize(); refreshUI(); renderActions(); centerBoardScroll();
   }
   function showLobbyScreen() {
     boardStage.hidden = true; lobbyStage.hidden = false;
-    refreshUI(); renderDock(); renderLobbyList();
+    refreshUI(); renderActions(); renderLobbyList();
   }
   function onRoomPresence() {
     if (netState !== "playing") return;
@@ -914,14 +1172,10 @@
   }
   function onNetResign() {
     if (netState !== "playing" || gameOver) return;
-    gameOver = true; winner = onlineRole; winLine = []; draw(); refreshUI();
-    showModal(
-      '<div class="duel-motif"><i class="' + (onlineRole === WHITE ? "w" : "b") + '"></i></div>' +
-      '<h2>你赢了</h2><div class="sub">对手认输</div>' +
-      '<div class="row-center"><button class="btn btn-ink" id="mAgain">再来一局</button><button class="btn" id="mBack">返回大厅</button></div>'
-    );
-    $("mAgain").onclick = () => { hideModal(); rematch(); };
-    $("mBack").onclick = () => { hideModal(); leaveOnlineGame(); };
+    gameOver = true; winner = onlineRole; winLine = [];
+    wrSeries.push(winner === BLACK ? 1 : 0);
+    draw(); refreshUI();
+    onGameEnd("对手认输");
   }
 
   // ── UI 渲染 ─────────────────────────────────────────────────────────
@@ -942,50 +1196,36 @@
     if (mode === "ai") meta = (difficulty === "easy" ? "入门" : difficulty === "normal" ? "熟手" : "高手") + (history.length ? " · " + history.length + " 手" : "");
     else if (netState === "playing") meta = (opponentName ? opponentName + " · " : "") + "你执" + (onlineRole === BLACK ? "黑" : "白") + (history.length ? " · " + history.length + " 手" : "");
     statusMeta.textContent = meta;
+    updateWrBar();
+    renderActions();
   }
-  function renderDock() {
+  function renderActions() {
+    if (mode === "ai" && !lobbyStage.hidden) { statusActions.innerHTML = ""; return; }
     if (mode === "ai") {
-      dock.innerHTML =
-        '<div class="dock-group"><span class="dock-label">棋力</span><div class="seg">' +
-        '<button class="' + (difficulty === "easy" ? "active" : "") + '" data-diff="easy">入门</button>' +
-        '<button class="' + (difficulty === "normal" ? "active" : "") + '" data-diff="normal">熟手</button>' +
-        '<button class="' + (difficulty === "hard" ? "active" : "") + '" data-diff="hard">高手</button>' +
-        '</div></div>' +
-        '<div class="dock-group"><span class="dock-label">执子</span><div class="seg">' +
-        '<button class="' + (aiSide === WHITE ? "active" : "") + '" data-side="white">执黑</button>' +
-        '<button class="' + (aiSide === BLACK ? "active" : "") + '" data-side="black">执白</button>' +
-        '</div></div>' +
-        '<button class="btn" id="undoBtn">悔棋</button>' +
-        '<button class="btn btn-ink" id="restartBtn">新局</button>';
-      dock.querySelectorAll("[data-diff]").forEach(b => b.onclick = () => { difficulty = b.dataset.diff; renderDock(); refreshUI(); });
-      dock.querySelectorAll("[data-side]").forEach(b => b.onclick = () => {
-        const newSide = b.dataset.side === "white" ? WHITE : BLACK;
-        if (newSide === aiSide) return;
-        aiSide = newSide; resetBoard(); if (aiSide === BLACK) scheduleAi(); renderDock(); syncPresence();
-      });
-      $("undoBtn").onclick = undo;
-      $("restartBtn").onclick = () => { resetBoard(); if (aiSide === BLACK) scheduleAi(); renderDock(); syncPresence(); };
+      statusActions.innerHTML = '<button class="quick-btn" id="qaUndo">悔棋</button><button class="quick-btn ink" id="qaNew">新局</button>';
+      $("qaUndo").onclick = undo;
+      $("qaNew").onclick = () => { resetBoard(); if (aiSide === BLACK) scheduleAi(); renderActions(); syncPresence(); };
     } else if (netState === "playing") {
-      dock.innerHTML =
-        '<button class="btn" id="resignBtn" ' + (gameOver ? "disabled" : "") + '>认输</button>' +
-        '<button class="btn btn-ink" id="rematchBtn">再来一局</button>' +
-        '<button class="btn" id="quitBtn">返回大厅</button>';
-      $("resignBtn").onclick = () => {
+      statusActions.innerHTML =
+        (gameOver ? "" : '<button class="quick-btn" id="qaResign">认输</button>') +
+        '<button class="quick-btn ink" id="qaRematch">再来</button>' +
+        '<button class="quick-btn" id="qaLobby">大厅</button>';
+      if ($("qaResign")) $("qaResign").onclick = () => {
         if (gameOver) return;
         rt.send(onlineRoom, "resign", {});
-        gameOver = true; winner = other(onlineRole); draw(); refreshUI(); renderDock();
-        toast("你已认输");
+        gameOver = true; winner = other(onlineRole); winLine = [];
+        wrSeries.push(winner === BLACK ? 1 : 0);
+        draw(); refreshUI(); onGameEnd("你已认输");
       };
-      $("rematchBtn").onclick = rematch;
-      $("quitBtn").onclick = leaveOnlineGame;
+      $("qaRematch").onclick = rematch;
+      $("qaLobby").onclick = leaveOnlineGame;
     } else {
-      dock.innerHTML = '<span class="dock-tip">在上方列表向在线棋友发出邀请，对方加入后即可开始对局</span>';
+      statusActions.innerHTML = "";
     }
   }
 
   $("modeAiBtn").onclick = () => {
     if (mode === "ai" && boardStage.hidden === false) return;
-    if (netState === "playing" && !confirmLeave()) return;
     mode = "ai";
     closeAllInvites();
     if (onlineRoom) { rt.untrack(onlineRoom); rt.leave(onlineRoom); onlineRoom = ""; onlineRole = 0; opponentName = ""; }
@@ -993,10 +1233,9 @@
     $("modeAiBtn").classList.add("active"); $("modeOnlineBtn").classList.remove("active");
     resetBoard();
     boardStage.hidden = false; lobbyStage.hidden = true;
-    renderDock(); resize(); refreshUI(); syncPresence();
+    resize(); refreshUI(); centerBoardScroll(); syncPresence();
     if (aiSide === BLACK) scheduleAi();
   };
-  function confirmLeave() { return true; }
   $("modeOnlineBtn").onclick = () => {
     if (mode === "online" && netState !== "playing" && !lobbyStage.hidden) return;
     mode = "online"; clearTimeout(aiTimer); aiThinking = false;
@@ -1007,9 +1246,26 @@
     syncPresence();
   };
 
+  // ── 棋盘交互：落子 / 拖动平移 / 滚轮缩放 ────────────────────────────
+  let dragState = null;
   canvas.addEventListener("pointerdown", (e) => {
-    if (!canPlay()) return;
+    dragState = { x: e.clientX, y: e.clientY, sl: boardViewport.scrollLeft, st: boardViewport.scrollTop, moved: false };
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (!dragState) return;
+    const dx = e.clientX - dragState.x, dy = e.clientY - dragState.y;
+    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) dragState.moved = true;
+    if (dragState.moved) {
+      boardViewport.scrollLeft = dragState.sl - dx;
+      boardViewport.scrollTop = dragState.st - dy;
+    }
+  });
+  window.addEventListener("pointerup", (e) => {
+    if (!dragState) return;
+    const moved = dragState.moved; dragState = null;
+    if (moved || !canPlay()) return;
     const rect = canvas.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) return;
     const px = (e.clientX - rect.left) * (cssSize / rect.width);
     const py = (e.clientY - rect.top) * (cssSize / rect.height);
     const x = Math.round((px - pad) / cell), y = Math.round((py - pad) / cell);
@@ -1017,6 +1273,18 @@
     if (Math.hypot(px - (pad + x*cell), py - (pad + y*cell)) > cell * 0.56) return;
     place(x, y, mode === "ai" ? other(aiSide) : onlineRole, false);
   });
+
+  boardViewport.addEventListener("wheel", (e) => {
+    if (boardStage.hidden) return;
+    if (settings.zoomMode !== "wheel") return;
+    if (settings.wheelCtrl && !(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    setZoom(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), { x: e.clientX, y: e.clientY });
+  }, { passive: false });
+
+  $("zIn").onclick = () => setZoom(zoom * 1.15);
+  $("zOut").onclick = () => setZoom(zoom / 1.15);
+  $("zLabel").onclick = () => { zoom = 1; applyZoom(); centerBoardScroll(); saveSettings(); };
   window.addEventListener("resize", resize);
 
   rt.on(LOBBY, "presence", () => { syncPresence(); });
@@ -1031,7 +1299,181 @@
     try { rt.untrack(LOBBY); if (onlineRoom) rt.untrack(onlineRoom); } catch {}
   });
 
-  resize(); renderDock(); refreshUI(); renderLobbyList();
+  // ── 快捷键绑定与全局按键 ────────────────────────────────────────────
+  let listeningKey = null; // "in" | "out" | "reset"
+  function keyLabel(b) {
+    if (!b) return "未设置";
+    const k = b.key.length === 1 ? (b.key === " " ? "空格" : b.key.toUpperCase()) : b.key;
+    return (b.ctrl ? "Ctrl+" : "") + (b.alt ? "Alt+" : "") + (b.shift ? "Shift+" : "") + k;
+  }
+  function matchKey(e, b) {
+    if (!b) return false;
+    return e.key.toLowerCase() === String(b.key).toLowerCase() && !!e.ctrlKey === !!b.ctrl && !!e.altKey === !!b.alt && !!e.shiftKey === !!b.shift;
+  }
+  window.addEventListener("keydown", (e) => {
+    if (listeningKey) {
+      e.preventDefault(); e.stopPropagation();
+      if (e.key === "Escape") { listeningKey = null; openSettings(); return; }
+      if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+      settings.keys[listeningKey] = { key: e.key, ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey };
+      listeningKey = null; saveSettings(); openSettings();
+      return;
+    }
+    const tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || e.isComposing) return;
+    if (overlay.classList.contains("open") || boardStage.hidden || settings.zoomMode !== "key") return;
+    const k = settings.keys;
+    if (matchKey(e, k.in) || (!k.in.ctrl && !k.in.alt && !k.in.shift && e.key === "+")) { e.preventDefault(); setZoom(zoom * 1.15); }
+    else if (matchKey(e, k.out)) { e.preventDefault(); setZoom(zoom / 1.15); }
+    else if (matchKey(e, k.reset)) { e.preventDefault(); $("zLabel").click(); }
+  });
+
+  // ── 设置弹窗 ────────────────────────────────────────────────────────
+  $("settingsBtn").onclick = openSettings;
+  function openSettings() {
+    let zoomSub = "";
+    if (settings.zoomMode === "wheel") {
+      zoomSub =
+        '<div class="set-row"><span class="lbl">按住 Ctrl 才缩放</span><button class="btn btn-sm" id="setWheelCtrl">' + (settings.wheelCtrl ? "已开启" : "已关闭") + '</button></div>' +
+        '<div class="mini-tip">鼠标移到棋盘上滚动滚轮即可缩放；放大后按住棋盘拖动可平移。开启 Ctrl 后普通滚轮改为平移棋盘。</div>';
+    } else {
+      const row = (label, keyName) =>
+        '<div class="set-row"><span class="lbl">' + label + '</span><button class="btn btn-sm key-btn' + (listeningKey === keyName ? " listening" : "") + '" data-bind="' + keyName + '">' + (listeningKey === keyName ? "请按键…" : esc(keyLabel(settings.keys[keyName]))) + '</button></div>';
+      zoomSub = row("放大", "in") + row("缩小", "out") + row("复位 100%", "reset") +
+        '<div class="mini-tip">点击右侧按钮后按下新组合键（支持 Ctrl / Alt / Shift 组合），Esc 取消。放大后按住棋盘拖动可平移。</div>' +
+        '<div class="modal-close-row" style="justify-content:flex-start;margin-top:6px"><button class="link-btn" id="resetKeysBtn">恢复默认按键</button></div>';
+    }
+    showModal(
+      '<h2>设置</h2>' +
+      '<div class="set-sec">' +
+      '<div class="set-title">人机对弈</div>' +
+      '<div class="set-row"><span class="lbl">AI 棋力</span><div class="seg" id="setDiff">' +
+        '<button class="' + (difficulty === "easy" ? "active" : "") + '" data-d="easy">入门</button>' +
+        '<button class="' + (difficulty === "normal" ? "active" : "") + '" data-d="normal">熟手</button>' +
+        '<button class="' + (difficulty === "hard" ? "active" : "") + '" data-d="hard">高手</button></div></div>' +
+      '<div class="set-row"><span class="lbl">我的执子</span><div class="seg" id="setSide">' +
+        '<button class="' + (aiSide === WHITE ? "active" : "") + '" data-s="white">执黑先手</button>' +
+        '<button class="' + (aiSide === BLACK ? "active" : "") + '" data-s="black">执白后手</button></div></div>' +
+      '<div class="mini-tip">' + (mode === "ai" ? "切换执子颜色会立即开始新一局。" : "回到人机模式后生效。") + '</div>' +
+      '</div>' +
+      '<div class="set-sec">' +
+      '<div class="set-title">棋盘缩放</div>' +
+      '<div class="set-row"><span class="lbl">当前比例</span><div style="display:flex;align-items:center;gap:8px">' +
+        '<button class="btn btn-sm" id="setZOut">−</button><b style="min-width:44px;text-align:center">' + Math.round(zoom * 100) + '%</b><button class="btn btn-sm" id="setZIn">+</button></div></div>' +
+      '<div class="set-row"><span class="lbl">缩放方式</span><div class="seg" id="setZMode">' +
+        '<button class="' + (settings.zoomMode === "wheel" ? "active" : "") + '" data-m="wheel">鼠标滚轮</button>' +
+        '<button class="' + (settings.zoomMode === "key" ? "active" : "") + '" data-m="key">自定义快捷键</button></div></div>' +
+      zoomSub +
+      '</div>' +
+      '<div class="modal-close-row"><button class="btn btn-ink" id="setDone">完成</button></div>'
+    );
+    modalBox.querySelectorAll("#setDiff [data-d]").forEach(b => b.onclick = () => {
+      difficulty = b.dataset.d; settings.difficulty = difficulty; saveSettings(); refreshUI(); openSettings();
+    });
+    modalBox.querySelectorAll("#setSide [data-s]").forEach(b => b.onclick = () => {
+      const ns = b.dataset.s === "white" ? WHITE : BLACK;
+      aiSide = ns; settings.aiSide = b.dataset.s; saveSettings();
+      if (mode === "ai") { resetBoard(); if (aiSide === BLACK) scheduleAi(); syncPresence(); }
+      openSettings();
+    });
+    modalBox.querySelectorAll("#setZMode [data-m]").forEach(b => b.onclick = () => {
+      settings.zoomMode = b.dataset.m; listeningKey = null; saveSettings(); openSettings();
+    });
+    $("setZIn").onclick = () => { setZoom(zoom * 1.15); openSettings(); };
+    $("setZOut").onclick = () => { setZoom(zoom / 1.15); openSettings(); };
+    if ($("setWheelCtrl")) $("setWheelCtrl").onclick = () => { settings.wheelCtrl = !settings.wheelCtrl; saveSettings(); openSettings(); };
+    if ($("resetKeysBtn")) $("resetKeysBtn").onclick = () => { settings.keys = DEFAULT_KEYS(); saveSettings(); openSettings(); };
+    modalBox.querySelectorAll("[data-bind]").forEach(b => b.onclick = () => { listeningKey = b.dataset.bind; openSettings(); });
+    $("setDone").onclick = () => { listeningKey = null; hideModal(); };
+  }
+
+  // ── 战绩记录与胜率折线 ──────────────────────────────────────────────
+  $("recordsBtn").onclick = openRecords;
+  let recFilter = "all";
+  function fmtTime(ts) {
+    const d = new Date(ts);
+    const p = n => String(n).padStart(2, "0");
+    return p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function fmtDur(sec) {
+    sec = Math.max(1, Math.round(sec || 0));
+    return sec < 60 ? sec + " 秒" : Math.floor(sec / 60) + " 分 " + (sec % 60) + " 秒";
+  }
+  function openRecords() {
+    const list = records.filter(r => recFilter === "all" || r.mode === recFilter);
+    const total = records.length;
+    const wins = records.filter(r => r.result === "win").length;
+    const losses = records.filter(r => r.result === "loss").length;
+    const draws = total - wins - losses;
+    const winRate = total ? Math.round(wins / total * 100) : 0;
+    const itemsHtml = list.length ? list.map((r, i) => {
+      const realIdx = records.indexOf(r);
+      const badgeCls = r.result === "win" ? "win" : r.result === "loss" ? "loss" : "draw";
+      const badgeTxt = r.result === "win" ? "胜" : r.result === "loss" ? "负" : "平";
+      return '<div class="rec-item" data-idx="' + realIdx + '">' +
+        '<div class="res-badge ' + badgeCls + '">' + badgeTxt + '</div>' +
+        '<div class="rec-meta"><div class="rec-t1">' + (r.mode === "ai" ? "人机" : "联机") + " · 对手 " + esc(r.opp) + '</div>' +
+        '<div class="rec-t2">' + fmtTime(r.ts) + " · 我执" + (r.myColor === BLACK ? "黑" : "白") + " · " + (r.moves ? r.moves.length : 0) + " 手 · 用时 " + fmtDur(r.dur) + '</div></div>' +
+        '<span style="color:var(--ink-muted);font-size:14px">›</span></div>';
+    }).join("") : '<div class="empty-state" style="padding:24px 10px"><div class="big" style="font-size:15px">还没有对局记录</div><p>完成一局对弈后，会自动记录战绩与每手胜率走势。</p></div>';
+
+    showModal(
+      '<h2>战绩记录</h2>' +
+      '<div class="stats-strip">' +
+      '<div class="stat-cell"><div class="stat-num">' + total + '</div><div class="stat-lbl">总场次</div></div>' +
+      '<div class="stat-cell"><div class="stat-num">' + wins + '-' + losses + '-' + draws + '</div><div class="stat-lbl">胜-负-平</div></div>' +
+      '<div class="stat-cell"><div class="stat-num">' + winRate + '%</div><div class="stat-lbl">胜率</div></div>' +
+      '</div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center">' +
+      '<div class="seg" id="recFilterSeg">' +
+        '<button class="' + (recFilter === "all" ? "active" : "") + '" data-f="all">全部</button>' +
+        '<button class="' + (recFilter === "ai" ? "active" : "") + '" data-f="ai">人机</button>' +
+        '<button class="' + (recFilter === "online" ? "active" : "") + '" data-f="online">联机</button></div>' +
+      (total ? '<button class="link-btn" id="clearRecBtn" style="color:var(--ink-muted)">清空</button>' : '') +
+      '</div>' +
+      '<div class="rec-list">' + itemsHtml + '</div>' +
+      '<div class="modal-close-row"><button class="btn btn-ink" id="recDone">关闭</button></div>'
+    );
+    modalBox.querySelectorAll("#recFilterSeg [data-f]").forEach(b => b.onclick = () => { recFilter = b.dataset.f; openRecords(); });
+    modalBox.querySelectorAll(".rec-item").forEach(el => el.onclick = () => openRecordDetail(records[Number(el.dataset.idx)]));
+    $("recDone").onclick = hideModal;
+    if ($("clearRecBtn")) {
+      let armed = false;
+      $("clearRecBtn").onclick = (e) => {
+        if (!armed) { armed = true; e.target.textContent = "再点一次确认清空"; e.target.style.color = "var(--seal)"; return; }
+        records = []; try { localStorage.removeItem(REC_KEY); } catch {}
+        openRecords();
+      };
+    }
+  }
+  function openRecordDetail(r) {
+    if (!r) return;
+    const resTxt = r.result === "win" ? "胜利" : r.result === "loss" ? "失败" : "平局";
+    const colorTxt = r.myColor === BLACK ? "黑" : "白";
+    const durTxt = fmtDur(r.dur);
+    showModal(
+      '<div class="res-badge ' + r.result + '" style="margin:0 auto 8px">' + (r.result === "win" ? "胜" : r.result === "loss" ? "负" : "平") + '</div>' +
+      '<h2 style="font-size:19px;margin-bottom:6px">' + (r.mode === "ai" ? "人机对弈" : "联机对局") + " · " + resTxt + '</h2>' +
+      '<div class="sub">对手 ' + esc(r.opp) + " · 我执" + colorTxt + " · " + (r.moves ? r.moves.length : 0) + " 手 · 用时 " + durTxt + " · " + fmtTime(r.ts) + '</div>' +
+      curveHtml(r.wr || [0.5], false) +
+      '<div class="row-center"><button class="btn btn-ink" id="recBack">返回列表</button><button class="btn" id="recClose">关闭</button></div>'
+    );
+    bindCurveScrubber(r.wr || [0.5]);
+    $("recBack").onclick = openRecords;
+    $("recClose").onclick = hideModal;
+  }
+  $("wrBarWrap").onclick = () => {
+    if (!wrSeries.length) wrSeries = [estimateBlackWR(board)];
+    if (wrSeries.length < 2) { toast("尚未落子，开始下棋后生成胜率曲线"); return; }
+    showModal('<h2 style="font-size:20px">胜率走势</h2><div class="sub">黑棋胜率随每手的变化</div>' + curveHtml(wrSeries, false) +
+      '<div class="modal-close-row"><button class="btn btn-ink" id="wrDone">关闭</button></div>');
+    bindCurveScrubber(wrSeries);
+    $("wrDone").onclick = hideModal;
+  };
+
+  wrSeries = [estimateBlackWR(board)];
+  resize(); refreshUI(); renderLobbyList();
+  centerBoardScroll();
   rt.join(LOBBY, { uid, name: myName, status: myStatus(), ts: sessionStart });
 })();
 </script>
