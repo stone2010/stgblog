@@ -3,1343 +3,1589 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>飞行棋 · 纸上晴空 | STGBLOG 游艺集</title>
-<script src="/stgblog/games-auth.js"></script>
+<title>飞行棋</title>
 <style>
   :root {
-    --paper: #f5f0e6;
-    --paper-2: #efe7d7;
-    --card: #fbf8f1;
-    --ink: #25221e;
-    --ink-2: #5c554b;
-    --line: #d8cebc;
-    --seal: #b03a2e;
-    --red: #c93b2b;
-    --blue: #2c5aa0;
-    --yellow: #cf9812;
-    --green: #2f8453;
-    --shadow: 0 10px 28px rgba(37, 34, 30, 0.09);
+    --bg: #efe9dc;
+    --panel: #faf7f0;
+    --ink: #2b2a27;
+    --muted: #8a8478;
+    --line: #e3dccd;
+    --red: #e2483d;
+    --yellow: #f0ad19;
+    --blue: #2b7de9;
+    --green: #26a367;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; padding: 0; background: var(--paper); color: var(--ink); font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif; }
-  body {
-    min-height: 100vh;
-    background-image:
-      radial-gradient(circle at 15% 10%, rgba(176, 58, 46, 0.04), transparent 40%),
-      radial-gradient(circle at 85% 90%, rgba(44, 90, 160, 0.05), transparent 45%),
-      repeating-linear-gradient(0deg, rgba(120, 100, 70, 0.022) 0, rgba(120, 100, 70, 0.022) 1px, transparent 1px, transparent 4px);
-  }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif; min-height: 100%; }
   button { font-family: inherit; cursor: pointer; }
+
   .topbar {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 14px 24px; border-bottom: 1px solid var(--line); background: rgba(251, 248, 241, 0.85);
-    backdrop-filter: blur(6px); flex-wrap: wrap;
+    max-width: 1180px; margin: 0 auto; padding: 10px 16px 4px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
   }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .seal {
-    width: 40px; height: 40px; border-radius: 8px; background: var(--seal); color: #fff8f0;
-    display: flex; align-items: center; justify-content: center; font-size: 23px; font-weight: 700;
-    box-shadow: inset 0 0 0 2px rgba(255,248,240,0.35); transform: rotate(-4deg); flex-shrink: 0;
+  .top-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .title { font-size: 18px; font-weight: 800; letter-spacing: 1px; white-space: nowrap; }
+  .back-link { font-size: 13px; color: var(--muted); text-decoration: none; white-space: nowrap; }
+  .back-link:hover { color: var(--ink); }
+  .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .tbtn {
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    font-size: 13px; padding: 5px 11px; border-radius: 7px; transition: background .15s;
+    white-space: nowrap;
   }
-  .brand h1 { margin: 0; font-size: 23px; letter-spacing: 3px; }
-  .brand .sub { font-size: 12px; color: var(--ink-2); letter-spacing: 1px; margin-top: 2px; }
-  .top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .btn {
-    border: 1px solid var(--line); background: var(--card); color: var(--ink);
-    border-radius: 8px; padding: 7px 13px; font-size: 13px; letter-spacing: 1px;
-    transition: all .15s ease; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
-  }
-  .btn:hover { border-color: var(--ink-2); background: #fffdf8; transform: translateY(-1px); }
-  .btn.primary { background: var(--seal); border-color: var(--seal); color: #fffaf2; }
-  .btn.primary:hover { background: #9c3126; }
-  .btn.ink { background: var(--ink); border-color: var(--ink); color: #fffaf2; }
-  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  .tbtn:hover { background: #fff; }
+
   .layout {
-    max-width: 1180px; margin: 0 auto; padding: 18px 20px 36px;
-    display: grid; grid-template-columns: minmax(0, 1fr) 324px; gap: 22px; align-items: start;
+    max-width: 1180px; margin: 0 auto; padding: 4px 16px 20px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 20px; align-items: center;
   }
-  .board-col { display: flex; flex-direction: column; align-items: center; }
-  .board-shell {
-    position: relative; width: 100%; max-width: 700px; aspect-ratio: 1 / 1;
-    background: #fbf8f0; border-radius: 16px; border: 1px solid #cfc4b0;
-    box-shadow: var(--shadow), inset 0 0 0 5px #f3ede0, inset 0 0 0 6px #d9cfb8;
-    padding: 10px; overflow: hidden; user-select: none;
+  .board-wrap {
+    position: relative; width: 100%; max-width: min(84vh, 800px); margin: 0 auto; aspect-ratio: 1 / 1;
+    background: #fdfbf6; border-radius: 18px; padding: 6px;
+    box-shadow: 0 12px 34px rgba(72, 56, 30, .12), 0 2px 6px rgba(72, 56, 30, .08), 0 0 0 1px rgba(90, 75, 50, .08);
   }
-  .board-inner { position: relative; width: 100%; height: 100%; }
-  #boardSvg { display: block; width: 100%; height: 100%; }
-  #pieceLayer { position: absolute; inset: 0; pointer-events: none; }
-  .piece {
-    position: absolute; left: 0; top: 0; pointer-events: auto; cursor: default;
-    display: flex; align-items: center; justify-content: center;
-    transition: transform .18s ease, filter .18s ease;
-    will-change: transform;
-  }
-  .piece svg { width: 88%; height: 88%; overflow: visible; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.28)); }
-  .piece.movable { cursor: pointer; }
-  .piece.movable::before {
-    content: ""; position: absolute; inset: -4px; border-radius: 50%;
-    border: 2.5px solid #d99b1d; background: rgba(255, 214, 92, 0.2);
-    animation: pulseRing 1.1s ease-in-out infinite;
-  }
-  .piece.moving { z-index: 60 !important; filter: brightness(1.08); }
-  .piece.moving svg { filter: drop-shadow(0 8px 10px rgba(0,0,0,0.38)); transform: scale(1.18); }
-  @keyframes pulseRing {
-    0%, 100% { transform: scale(0.94); opacity: 0.85; }
-    50% { transform: scale(1.12); opacity: 0.35; }
-  }
-  .status-strip {
-    margin-top: 12px; width: 100%; max-width: 700px; display: flex; align-items: center; justify-content: space-between;
-    gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 14px;
-    flex-wrap: wrap;
-  }
-  .status-text { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: 0.5px; }
-  .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  #boardSvg { width: 100%; height: 100%; display: block; touch-action: manipulation; }
 
   .side { display: flex; flex-direction: column; gap: 14px; }
-  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; box-shadow: 0 4px 14px rgba(37,34,30,0.04); }
-  .panel h2 { margin: 0 0 10px; font-size: 15px; letter-spacing: 2px; color: var(--ink-2); display: flex; align-items: center; justify-content: space-between; }
-  .roll-box { display: flex; align-items: center; gap: 14px; }
-  .die-wrap { width: 70px; height: 70px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-  .die {
-    width: 62px; height: 62px; border-radius: 14px; background: linear-gradient(145deg, #fffdf8, #efe6d4);
-    border: 2px solid #cbbfa8; box-shadow: 0 5px 0 #cbbfa8, 0 8px 14px rgba(0,0,0,0.12);
-    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); padding: 10px; gap: 2px;
+  .players-box { display: flex; flex-direction: column; gap: 8px; }
+  .p-row {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px;
+    background: rgba(253, 251, 246, .65); border: 1.5px solid transparent; transition: all .2s;
   }
-  .die.rolling { animation: diceShake .18s linear infinite; }
+  .p-row.turn { background: var(--panel); border-color: currentColor; box-shadow: 0 4px 14px rgba(60, 45, 20, .08); }
+  .p-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .p-info { flex: 1; min-width: 0; }
+  .p-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p-sub { font-size: 11px; color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+  .p-planes { display: flex; gap: 3px; }
+  .p-planes i { width: 8px; height: 8px; border-radius: 50%; border: 1.2px solid currentColor; display: block; }
+  .p-planes i.done { background: currentColor; }
+
+  .dice-box {
+    background: var(--panel); border-radius: 16px; padding: 18px 14px 16px;
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    box-shadow: 0 3px 12px rgba(72, 56, 30, .06); border: 1px solid rgba(120, 100, 60, .08);
+  }
+  .dice-face {
+    width: 74px; height: 74px; border-radius: 16px; background: #fff;
+    box-shadow: 0 5px 0 #e5decf, 0 8px 16px rgba(60, 45, 20, .14);
+    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+    padding: 13px; gap: 2px; user-select: none; transition: transform .15s; flex-shrink: 0;
+  }
+  .dice-face.rolling { animation: diceShake .12s linear infinite; }
+  .dice-face.clickable { cursor: pointer; }
+  .dice-face.clickable:hover { transform: translateY(-2px); }
+  .pip { width: 11px; height: 11px; border-radius: 50%; align-self: center; justify-self: center; background: #2c2b29; }
+  .pip.red { background: #e2483d; }
   @keyframes diceShake {
-    0% { transform: rotate(-12deg) translate(1px, -2px) scale(1.04); }
-    50% { transform: rotate(11deg) translate(-2px, 2px) scale(1.08); }
-    100% { transform: rotate(-9deg) translate(2px, 1px) scale(1.04); }
+    0% { transform: rotate(-14deg) translateY(-2px); }
+    50% { transform: rotate(14deg) translateY(1px); }
+    100% { transform: rotate(-14deg) translateY(-2px); }
   }
-  .pip { width: 11px; height: 11px; border-radius: 50%; background: #2b2723; align-self: center; justify-self: center; }
-  .pip.red-pip { background: var(--red); }
-  .die-info { flex: 1; display: flex; flex-direction: column; gap: 7px; }
+  .dice-right { width: 100%; display: flex; flex-direction: column; gap: 9px; align-items: stretch; }
   .roll-btn {
-    width: 100%; padding: 12px 14px; font-size: 17px; letter-spacing: 3px; font-weight: 700; border-radius: 10px;
-    background: var(--seal); color: #fffaf2; border: none; box-shadow: 0 4px 0 #7f271e; transition: all .12s;
+    width: 100%; padding: 11px 0; border: none; border-radius: 10px; font-size: 16px; font-weight: 700;
+    background: var(--ink); color: #fff; letter-spacing: 2px; transition: opacity .15s, transform .1s;
   }
-  .roll-btn:hover:not(:disabled) { background: #a53227; transform: translateY(-1px); box-shadow: 0 5px 0 #7f271e; }
-  .roll-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #7f271e; }
-  .roll-btn:disabled { background: #cfc5b3; color: #6e665b; box-shadow: 0 3px 0 #bfb49f; cursor: not-allowed; }
-  .roll-hint { font-size: 12px; color: var(--ink-2); min-height: 18px; line-height: 1.4; }
-  .pick-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .chip {
-    border: 1px solid var(--line); background: #fffdf8; border-radius: 20px; padding: 5px 11px; font-size: 12px;
-    display: inline-flex; align-items: center; gap: 5px;
+  .roll-btn:disabled { opacity: .32; cursor: default; }
+  .roll-btn:not(:disabled):active { transform: scale(.98); }
+  .status-line { min-height: 20px; font-size: 13px; color: var(--ink); text-align: center; line-height: 1.45; }
+  .sub-line { font-size: 12px; color: var(--muted); text-align: center; min-height: 16px; }
+  .pick-bar { display: flex; gap: 6px; width: 100%; justify-content: center; }
+  .pick-btn {
+    flex: 1; max-width: 54px; padding: 6px 0; border-radius: 8px; border: 1.5px solid var(--line);
+    background: #fff; font-size: 13px; font-weight: 700; color: var(--ink);
   }
-  .chip:hover { border-color: var(--seal); color: var(--seal); }
+  .pick-btn small { display: block; font-size: 10px; font-weight: 400; color: var(--muted); }
 
-  .player-cards { display: grid; grid-template-columns: 1fr; gap: 8px; }
-  .pcard-row {
-    border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: #fffdf9;
-    display: flex; align-items: center; gap: 10px; transition: all .2s; position: relative;
-  }
-  .pcard-row.active { border-color: var(--c, var(--seal)); box-shadow: inset 0 0 0 1.5px var(--c, var(--seal)), 0 4px 12px rgba(0,0,0,0.05); background: #fff; }
-  .pcard-badge {
-    width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center;
-    font-weight: 700; color: #fff; font-size: 16px; flex-shrink: 0;
-  }
-  .pcard-body { flex: 1; min-width: 0; }
-  .pcard-name { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tag { font-size: 10px; font-weight: 400; padding: 1px 6px; border-radius: 4px; background: var(--paper-2); color: var(--ink-2); flex-shrink: 0; }
-  .tag.me { background: #f9e4df; color: var(--seal); }
-  .plane-pips { display: flex; gap: 5px; margin-top: 5px; align-items: center; }
-  .ppip { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--c); position: relative; }
-  .ppip.on { background: var(--c); opacity: 0.78; }
-  .ppip.home { background: var(--c); box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--c); }
-  .pcard-meta { font-size: 11px; color: var(--ink-2); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-  .log-list { display: flex; flex-direction: column; gap: 6px; max-height: 190px; overflow-y: auto; font-size: 12.5px; line-height: 1.5; }
-  .log-item { display: flex; gap: 7px; align-items: flex-start; color: var(--ink-2); border-bottom: 1px dashed #e7dfd0; padding-bottom: 5px; }
-  .log-item:last-child { border-bottom: none; }
-  .log-dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
-  .resume-bar {
-    background: #fbf3df; border: 1px solid #e4cf98; color: #6c5214; padding: 10px 12px; border-radius: 10px;
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; margin-bottom: 14px;
+  /* 棋子高亮动画 */
+  .pc-piece { transition: transform .11s linear; cursor: default; }
+  .pc-piece.movable { cursor: pointer; }
+  .pc-piece.movable .halo { opacity: 1; animation: haloPulse 1.1s ease-in-out infinite; }
+  .pc-piece .halo { opacity: 0; transition: opacity .2s; }
+  .pc-piece.movable:hover .halo { stroke-width: 2.8; }
+  .piece-body { transition: transform .15s; transform-origin: 0 0; }
+  @keyframes haloPulse {
+    0%, 100% { stroke-opacity: .95; }
+    50% { stroke-opacity: .3; }
   }
 
-  .modal-mask {
-    position: fixed; inset: 0; background: rgba(28, 24, 20, 0.45); z-index: 80000;
-    display: none; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(3px);
+  /* 弹窗 */
+  .mask {
+    position: fixed; inset: 0; background: rgba(35, 30, 22, .42); z-index: 9000;
+    display: none; align-items: center; justify-content: center; padding: 18px;
   }
-  .modal-mask.show { display: flex; }
-  .modal {
-    background: var(--card); border-radius: 14px; border: 1px solid var(--line); max-width: 480px; width: 100%;
-    max-height: 88vh; overflow-y: auto; padding: 24px; box-shadow: 0 24px 60px rgba(0,0,0,0.25); position: relative;
+  .mask.show { display: flex; }
+  .dlg {
+    background: var(--panel); border-radius: 16px; max-width: 440px; width: 100%;
+    padding: 22px 22px 20px; box-shadow: 0 18px 50px rgba(30, 22, 10, .25); position: relative;
+    max-height: 88vh; overflow-y: auto;
   }
-  .modal h3 { margin: 0 0 14px; font-size: 20px; letter-spacing: 2px; display: flex; align-items: center; gap: 10px; }
-  .modal .close-x { position: absolute; top: 14px; right: 16px; border: none; background: none; font-size: 24px; color: var(--ink-2); line-height: 1; }
-  .opt-group { margin: 14px 0; }
-  .opt-label { font-size: 13px; color: var(--ink-2); margin-bottom: 8px; display: block; letter-spacing: 1px; }
-  .seg-btns { display: flex; gap: 8px; flex-wrap: wrap; }
-  .seg-btn { flex: 1; min-width: 80px; padding: 10px 8px; border-radius: 8px; border: 1px solid var(--line); background: #fffdf8; font-size: 14px; text-align: center; }
-  .seg-btn.sel { border-color: var(--seal); background: #fbf0ec; color: var(--seal); font-weight: 700; box-shadow: inset 0 0 0 1px var(--seal); }
-  .name-input { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; background: #fff; font-family: inherit; }
-  .name-input[readonly] { background: #f1ece2; color: var(--ink-2); }
-  .rules-body { font-size: 13.5px; line-height: 1.85; color: #3a352e; }
-  .rules-body h4 { margin: 12px 0 4px; font-size: 14.5px; color: var(--ink); }
-  .rules-body ul { margin: 4px 0; padding-left: 20px; }
-  .toast {
-    position: fixed; left: 50%; top: 74px; transform: translateX(-50%); z-index: 120000;
-    background: rgba(37, 34, 30, 0.92); color: #fffaf0; padding: 9px 18px; border-radius: 24px; font-size: 13.5px;
-    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+  .dlg h3 { margin: 0 0 14px; font-size: 18px; }
+  .dlg-close {
+    position: absolute; right: 14px; top: 12px; border: none; background: none; font-size: 22px; color: var(--muted); line-height: 1;
   }
-  .toast.show { opacity: 1; transform: translateX(-50%) translateY(6px); }
-  .standings { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 20px; }
-  .standing-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: #f4efe4; border: 1px solid var(--line); }
-  .standing-row.first { background: #fbf0da; border-color: #d9b45b; }
-  .rank-no { font-size: 18px; font-weight: 700; width: 24px; text-align: center; color: var(--ink-2); }
+  .rule-list { margin: 0; padding-left: 19px; font-size: 13.5px; line-height: 1.72; color: #3d3a34; }
+  .rule-list li { margin-bottom: 6px; }
+  .rule-list b { color: var(--ink); }
+  .dlg-foot { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; }
+  .btn-primary { background: var(--ink); color: #fff; border: none; border-radius: 9px; padding: 9px 20px; font-size: 14px; font-weight: 600; }
+  .btn-plain { background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 9px; padding: 9px 16px; font-size: 14px; }
 
-  @media (max-width: 960px) {
-    .layout { grid-template-columns: 1fr; padding: 12px 12px 28px; gap: 14px; }
-    .board-shell { max-width: 100%; padding: 6px; }
-    .side { width: 100%; }
-    .player-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .topbar { padding: 10px 12px; gap: 8px; }
-    .brand h1 { font-size: 19px; letter-spacing: 2px; }
-    .brand .sub { display: none; }
-    .seal { width: 34px; height: 34px; font-size: 19px; }
-    .btn { padding: 6px 10px; font-size: 12px; }
+  .opt-group { margin-bottom: 13px; }
+  .opt-label { font-size: 13px; color: var(--muted); margin-bottom: 7px; display: block; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button {
+    flex: 1; min-width: 64px; padding: 8px 6px; border-radius: 8px; border: 1px solid var(--line);
+    background: #fff; font-size: 13px; color: var(--ink);
   }
-  @media (max-width: 480px) {
-    .player-cards { grid-template-columns: 1fr 1fr; gap: 6px; }
-    .pcard-row { padding: 7px 8px; gap: 7px; }
-    .pcard-badge { width: 28px; height: 28px; font-size: 13px; }
-    .pcard-name { font-size: 12px; }
-    .pcard-meta { font-size: 10px; }
+  .seg button.on { background: var(--ink); color: #fff; border-color: var(--ink); font-weight: 600; }
+  .stats-note { font-size: 12px; color: var(--muted); margin-top: 10px; text-align: center; }
+
+  .over-title { text-align: center; font-size: 24px; font-weight: 800; margin: 6px 0 4px; }
+  .over-sub { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+  .rank-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 6px; }
+  .rank-row { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 10px; padding: 10px 12px; border: 1px solid var(--line); }
+  .rank-badge { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; background: #f0ece2; flex-shrink: 0; }
+  .rank-name { flex: 1; font-size: 14px; font-weight: 600; }
+
+  .float-txt { font-weight: 800; pointer-events: none; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+
+  @media (max-width: 900px) {
+    .topbar { padding: 8px 10px 2px; flex-wrap: wrap; }
+    .title { font-size: 16px; }
+    .back-link { font-size: 12px; }
+    .tbtn { padding: 4px 8px; font-size: 12px; }
+    .layout { grid-template-columns: 1fr; gap: 10px; padding: 4px 10px 16px; }
+    .board-wrap { max-width: 100%; border-radius: 14px; padding: 4px; }
+    .side { gap: 8px; }
+    .players-box { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; order: 2; }
+    .p-row { padding: 6px 10px; gap: 7px; border-radius: 10px; }
+    .p-name { font-size: 13px; }
+    .p-sub { font-size: 10px; }
+    .dice-box { flex-direction: row; align-items: center; padding: 12px; gap: 14px; border-radius: 12px; }
+    .dice-face { width: 58px; height: 58px; padding: 10px; border-radius: 12px; box-shadow: 0 4px 0 #e5decf; }
+    .pip { width: 8px; height: 8px; }
+    .dice-right { flex: 1; min-width: 0; gap: 6px; }
+    .roll-btn { padding: 9px 0; font-size: 15px; }
+    .sub-line { display: none; }
   }
 </style>
 </head>
 <body>
-<header class="topbar">
-  <div class="brand">
-    <div class="seal">飞</div>
-    <div>
-      <h1>飞行棋</h1>
-      <div class="sub">纸上晴空 · 掷六点起飞，跨海航程</div>
-    </div>
+
+<div class="topbar">
+  <div class="top-left">
+    <span class="title">飞行棋</span>
+    <a class="back-link" href="/stgblog/games/">游戏</a>
   </div>
-  <div class="top-right">
+  <div class="top-actions">
     <span id="fxqAcctSlot"></span>
-    <a class="btn" href="/stgblog/games/">游戏总入口</a>
-    <button class="btn" id="soundBtn" title="音效开关">音效：开</button>
-    <button class="btn" id="rulesBtn">规则</button>
-    <button class="btn primary" id="newBtn">新一局</button>
+    <button class="tbtn" id="soundBtn" title="音效">音效：开</button>
+    <button class="tbtn" id="rulesBtn">规则</button>
+    <button class="tbtn" id="optBtn">设置</button>
+    <button class="tbtn" id="restartBtn">重开</button>
   </div>
-</header>
+</div>
 
-<main style="max-width:1180px;margin:0 auto;">
-  <div style="padding:14px 20px 0;" id="resumeWrap"></div>
-  <div class="layout">
-    <div class="board-col">
-      <div class="board-shell" id="boardShell">
-        <div class="board-inner" id="boardInner">
-          <svg id="boardSvg" viewBox="0 0 600 600" aria-label="飞行棋棋盘"></svg>
-          <div id="pieceLayer"></div>
-        </div>
-      </div>
-      <div class="status-strip">
-        <div class="status-text" id="statusText"><span class="dot" style="background:var(--red)"></span>准备起飞</div>
-        <div style="font-size:12px;color:var(--ink-2);" id="statusMeta"></div>
-      </div>
-    </div>
-
-    <aside class="side">
-      <section class="panel">
-        <h2><span>掷骰</span><span id="sixTag" style="font-size:12px;color:var(--seal);letter-spacing:0;"></span></h2>
-        <div class="roll-box">
-          <div class="die-wrap"><div class="die" id="die"></div></div>
-          <div class="die-info">
-            <button class="roll-btn" id="rollBtn">掷骰子</button>
-            <div class="roll-hint" id="rollHint">点击按钮或按空格键掷骰</div>
-          </div>
-        </div>
-        <div class="pick-chips" id="pickChips"></div>
-      </section>
-
-      <section class="panel">
-        <h2><span>四方战况</span><span id="statsText" style="font-size:11px;font-weight:400;letter-spacing:0;"></span></h2>
-        <div class="player-cards" id="playerCards"></div>
-      </section>
-
-      <section class="panel">
-        <h2><span>航程纪要</span></h2>
-        <div class="log-list" id="logList"></div>
-      </section>
-    </aside>
+<div class="layout">
+  <div class="board-wrap">
+    <svg id="boardSvg" viewBox="-98 -98 196 196" xmlns="http://www.w3.org/2000/svg"></svg>
   </div>
-</main>
 
-<!-- 新一局 / 初始设置弹窗 -->
-<div class="modal-mask" id="setupModal">
-  <div class="modal">
-    <h3>起飞准备</h3>
-    <div class="opt-group">
-      <label class="opt-label">你的称呼（与主站账号互通）</label>
-      <input class="name-input" id="playerNameInput" maxlength="20" placeholder="输入你的昵称">
-      <div style="font-size:11.5px;color:var(--ink-2);margin-top:6px;" id="nameHint"></div>
-    </div>
-    <div class="opt-group">
-      <label class="opt-label">对局人数（你执红方）</label>
-      <div class="seg-btns" id="aiCountSeg">
-        <button class="seg-btn" data-n="1">2 人（1 AI）</button>
-        <button class="seg-btn sel" data-n="2">3 人（2 AI）</button>
-        <button class="seg-btn" data-n="3">4 人（3 AI）</button>
-      </div>
-      <div style="font-size:11.5px;color:var(--ink-2);margin-top:6px;" id="colorDesc"></div>
-    </div>
-    <div class="opt-group">
-      <label class="opt-label">先手</label>
-      <div class="seg-btns" id="firstSeg">
-        <button class="seg-btn sel" data-f="human">我方先手</button>
-        <button class="seg-btn" data-f="random">随机决定</button>
+  <div class="side">
+    <div class="dice-box">
+      <div class="dice-face clickable" id="diceFace"></div>
+      <div class="dice-right">
+        <button class="roll-btn" id="rollBtn">掷骰</button>
+        <div class="status-line" id="statusLine"></div>
+        <div class="sub-line" id="subLine"></div>
+        <div class="pick-bar" id="pickBar" style="display:none"></div>
       </div>
     </div>
-    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px;">
-      <button class="btn" id="setupCancel">取消</button>
-      <button class="btn primary" id="startGameBtn" style="padding:9px 22px;">起飞！</button>
+    <div class="players-box" id="playersBox"></div>
+  </div>
+</div>
+
+<!-- 规则 -->
+<div class="mask" id="rulesMask">
+  <div class="dlg">
+    <button class="dlg-close" data-close="rulesMask">×</button>
+    <h3>飞行棋规则</h3>
+    <ol class="rule-list">
+      <li><b>起飞</b>：掷出指定点数（默认 6 点，可在设置改 5、6 点或偶数）后，把机库里的一架飞机放到自己的<b>起飞点</b>。之后飞机从起飞点按点数往前走。</li>
+      <li><b>连投</b>：掷出 6 点，走完这一步可以再掷一次。连续三次 6 点，默认未到达终点的飞机全部退回机库并换人（可在设置关闭）。</li>
+      <li><b>跳子</b>：停在和自己颜色相同的格子，自动向前跳到下一个同色格。</li>
+      <li><b>飞棋</b>：掷骰直接走到带虚线的同色格（起飞后第 18 格），会沿虚线飞到对岸同色格，<b>再向前跳一格</b>；如果是从上一同色格（第 14 格）跳过来的，飞到对岸后<b>直接停下</b>。虚线穿过对手跑道交叉点：那里只有一架敌机就把它撞回机库继续飞；如果停着两架以上叠机，就飞不过去，改为向前跳一格绕行。</li>
+      <li><b>叠机与撞机</b>：自己的多架飞机可以叠在同一格。停在敌方<b>单机</b>格上会把它撞回机库。前进路上撞到敌方<b>叠机</b>：点数刚好落在上面会同归于尽一起回库；点数超过了会被弹回剩余步数。跳子途中或落点有敌方叠机时跳不动，停在原地。起飞点和自己的终点跑道内不会被撞（跑道第 3 格交叉点可能被对手飞越虚线时撞到单机）。</li>
+      <li><b>终点</b>：跑道尽头再进一格进入中心自己的大三角形。默认要点数刚好到达，多出的步数会往回折返。四架飞机先全部到达的人获胜。</li>
+    </ol>
+    <div class="dlg-foot"><button class="btn-primary" data-close="rulesMask">知道了</button></div>
+  </div>
+</div>
+
+<!-- 设置 -->
+<div class="mask" id="optMask">
+  <div class="dlg">
+    <button class="dlg-close" data-close="optMask">×</button>
+    <h3>对局设置</h3>
+    <div class="opt-group">
+      <span class="opt-label">人数（你是红方）</span>
+      <div class="seg" data-opt="count">
+        <button data-val="2">2 人</button>
+        <button data-val="3">3 人</button>
+        <button data-val="4">4 人</button>
+      </div>
+    </div>
+    <div class="opt-group">
+      <span class="opt-label">两人对局时对手颜色（3、4 人局按顺时针排满）</span>
+      <div class="seg" data-opt="p2color">
+        <button data-val="blue">蓝（对角）</button>
+        <button data-val="yellow">黄</button>
+        <button data-val="green">绿</button>
+      </div>
+    </div>
+    <div class="opt-group">
+      <span class="opt-label">起飞点数</span>
+      <div class="seg" data-opt="takeoff">
+        <button data-val="6">仅 6 点</button>
+        <button data-val="56">5 或 6 点</button>
+        <button data-val="even">偶数</button>
+      </div>
+    </div>
+    <div class="opt-group">
+      <span class="opt-label">连续三次 6 点惩罚</span>
+      <div class="seg" data-opt="sixPunish">
+        <button data-val="1">回机库（经典）</button>
+        <button data-val="0">只结束连投</button>
+      </div>
+    </div>
+    <div class="opt-group">
+      <span class="opt-label">终点超出点数折返</span>
+      <div class="seg" data-opt="bounceEnd">
+        <button data-val="1">折返（经典）</button>
+        <button data-val="0">直接到达</button>
+      </div>
+    </div>
+    <div class="stats-note" id="statsNote"></div>
+    <div class="dlg-foot">
+      <button class="btn-plain" id="clearSaveBtn">恢复默认并开新局</button>
+      <button class="btn-primary" id="optDoneBtn">按此设置重开</button>
     </div>
   </div>
 </div>
 
-<!-- 规则弹窗 -->
-<div class="modal-mask" id="rulesModal">
-  <div class="modal">
-    <button class="close-x" id="rulesClose">×</button>
-    <h3><span class="seal" style="width:30px;height:30px;font-size:17px;">规</span> 飞行棋规则</h3>
-    <div class="rules-body">
-      <h4>1. 起飞与前进</h4>
-      <ul>
-        <li>掷出 <b>6</b> 点，即可将机库中的一架飞机移至本方<b>起飞点</b>（带 ★ 的色块）。</li>
-        <li>飞机沿棋盘顺时针方向前进，每掷一点移动一格。</li>
-        <li>每次掷出 <b>6</b> 点，本回合移动结束后可<b>再掷一次</b>。</li>
-        <li><b>连三 6 惩罚</b>：连续第三次掷出 6 点时，本轮直接停手换人，不移动任何飞机。</li>
-      </ul>
-      <h4>2. 特殊格效果</h4>
-      <ul>
-        <li><b>同色跳跃</b>：停在普通格且格子颜色与本机颜色相同时，向前<b>再跳 4 格</b>到下一个同色格（起飞格与航程末端入口不触发，单次跳跃不连锁）。</li>
-        <li><b>跨海航飞</b>：停在带 <b>✈</b> 标志的本方专属飞行格时，沿虚线航线<b>直飞穿越中心</b>抵达对岸（前进 20 格），落点若再触发同色格不再连锁。</li>
-      </ul>
-      <h4>3. 撞机与叠机</h4>
-      <ul>
-        <li>移动最终停稳后，若落格上停有<b>其他颜色</b>的飞机，所有停留在该格（含同格叠放）的敌方飞机均被<b>撞回各自机库</b>，重新等待掷 6 起飞。</li>
-        <li>本方多架飞机可以叠在同一格共同行动（分批起飞/移动），互不阻碍。</li>
-        <li>只有掷出 6 点或飞机抵达终点才会奖励额外掷骰；撞机本身不额外奖励。</li>
-      </ul>
-      <h4>4. 终点折返与胜利</h4>
-      <ul>
-        <li>绕场一圈后进入本方颜色的<b>终点跑道</b>（5 格），此处绝对安全，不会与其他颜色相撞。</li>
-        <li>进入终点（正中央三角区）需<b>恰好点数</b>；超出终点的点数会沿跑道<b>折返倒退</b>相应步数。</li>
-        <li>一架飞机抵达终点后<b>奖励再掷一次</b>；率先让<b>全部 4 架飞机</b>抵达终点的一方获胜！</li>
-      </ul>
-    </div>
-    <div style="margin-top:18px;text-align:right;"><button class="btn ink" id="rulesOk">明白了</button></div>
-  </div>
-</div>
-
-<!-- 结算弹窗 -->
-<div class="modal-mask" id="overModal">
-  <div class="modal" style="text-align:center;">
-    <div class="seal" id="overSeal" style="margin:0 auto 12px;width:52px;height:52px;font-size:28px;">胜</div>
-    <h3 id="overTitle" style="justify-content:center;font-size:24px;"></h3>
-    <div id="overSub" style="font-size:13.5px;color:var(--ink-2);"></div>
-    <div class="standings" id="standings"></div>
-    <div style="display:flex;gap:10px;justify-content:center;">
-      <button class="btn ink" id="overAgain" style="padding:10px 20px;">再来一局</button>
-      <a class="btn" href="/stgblog/games/" style="padding:10px 18px;">返回总入口</a>
+<!-- 结算 -->
+<div class="mask" id="overMask">
+  <div class="dlg">
+    <div class="over-title" id="overTitle"></div>
+    <div class="over-sub" id="overSub"></div>
+    <div class="rank-list" id="rankList"></div>
+    <div class="dlg-foot" style="justify-content:center">
+      <a class="btn-plain" style="text-decoration:none;display:inline-block" href="/stgblog/games/">返回总入口</a>
+      <button class="btn-primary" id="overAgainBtn">再来一局</button>
     </div>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
-
+<script src="/stgblog/games-auth.js"></script>
 <script>
-(function () {
-  "use strict";
+(() => {
+  'use strict';
   const $ = id => document.getElementById(id);
-  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-  // 56 格外环（15×15 棋盘，坐标 [列,行]，顺时针依次正交相邻，首尾亦相邻）
-  const RING = [[6,0],[7,0],[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,6],[9,6],[10,6],[11,6],[12,6],[13,6],[14,6],[14,7],[14,8],[13,8],[12,8],[11,8],[10,8],[9,8],[8,8],[8,9],[8,10],[8,11],[8,12],[8,13],[8,14],[7,14],[6,14],[6,13],[6,12],[6,11],[6,10],[6,9],[6,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8],[0,7],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[6,5],[6,4],[6,3],[6,2],[6,1]];
-  const RING_LEN = 56;
-  const COLOR_ORDER = ["red", "blue", "yellow", "green"]; // ringColor[i] = COLOR_ORDER[i % 4]
-  const ringColor = i => COLOR_ORDER[((i % 4) + 4) % 4];
+  // ==================== 常量与棋盘几何 ====================
+  // 顺时针：红(右上基地) -> 黄(右下) -> 蓝(左下) -> 绿(左上)
+  const ORDER = ['red', 'yellow', 'blue', 'green'];
+  const NUM2KEY = { 1: 'red', 2: 'yellow', 3: 'blue', 4: 'green' };
+  const COLOR_HEX = { red: '#e2483d', yellow: '#f0ad19', blue: '#2b7de9', green: '#26a367' };
+  const COLOR_SOFT = { red: '#fde7e5', yellow: '#fdf3d7', blue: '#e3eefc', green: '#e2f5eb' };
+  const AI_NAMES = { yellow: '小黄', blue: '小蓝', green: '小绿' };
 
-  // 飞行格：环索引 -> 专属所属颜色（落在此格的本方飞机直飞 prog+20）
-  const FLIGHT_RING_OWNER = { 4: "blue", 18: "yellow", 32: "green", 46: "red" };
-  const FLIGHT_PROG = 11, FLIGHT_JUMP = 20; // 相对进程 prog=11 -> prog=31，航线平直穿越中心
+  const BASE_POS = { red: [72, -72], yellow: [72, 72], blue: [-72, 72], green: [-72, -72] };
+  const LAUNCH_POS = { red: [51, -79.5], yellow: [79.5, 51], blue: [-51, 79.5], green: [-79.5, -51] };
+  const RING_ENTRY = { red: 1, yellow: 14, blue: 27, green: 40 };
 
-  const COLOR_DEF = {
-    red:    { name: "红", label: "红方", hex: "#c93b2b", soft: "#f9e1dc", cell: "#f2b8ad", start: 35,
-              home: [[7,13],[7,12],[7,11],[7,10],[7,9]], parks: [[1.55,10.55],[4.45,10.55],[1.55,13.45],[4.45,13.45]],
-              homeSpots: [[7.26,8.06],[7.74,8.06],[7.26,8.50],[7.74,8.50]], tri: "240,360 360,360 300,300" },
-    blue:   { name: "蓝", label: "蓝方", hex: "#2c5aa0", soft: "#dfeaf8", cell: "#aec8eb", start: 49,
-              home: [[1,7],[2,7],[3,7],[4,7],[5,7]], parks: [[1.55,1.55],[4.45,1.55],[1.55,4.45],[4.45,4.45]],
-              homeSpots: [[6.50,7.26],[6.50,7.74],[6.94,7.26],[6.94,7.74]], tri: "240,240 240,360 300,300" },
-    yellow: { name: "黄", label: "黄方", hex: "#c78f0c", soft: "#fbeed0", cell: "#f0d488", start: 7,
-              home: [[7,1],[7,2],[7,3],[7,4],[7,5]], parks: [[10.55,1.55],[13.45,1.55],[10.55,4.45],[13.45,4.45]],
-              homeSpots: [[7.26,6.50],[7.74,6.50],[7.26,6.94],[7.74,6.94]], tri: "240,240 360,240 300,300" },
-    green:  { name: "绿", label: "绿方", hex: "#2e7d4e", soft: "#def1e4", cell: "#a8dcbc", start: 21,
-              home: [[13,7],[12,7],[11,7],[10,7],[9,7]], parks: [[10.55,10.55],[13.45,10.55],[10.55,13.45],[13.45,13.45]],
-              homeSpots: [[8.06,7.26],[8.50,7.26],[8.06,7.74],[8.50,7.74]], tri: "360,240 360,360 300,300" },
-  };
-  const AI_NAMES = { blue: "阿蓝", yellow: "小满", green: "老周" };
-  const TAKEOFF_RI = new Set(Object.values(COLOR_DEF).map(d => d.start));
-
-  const SAVE_KEY = "fxq_save_v1";
-  const STATS_KEY = "fxq_stats_v1";
-  const GUEST_KEY = "fxq_guest_name";
-  const SOUND_KEY = "fxq_sound";
-
-  let SPEED = 1;
-  let S = null; // 游戏状态
-  let gameToken = 0;
-  let soundOn = (() => { try { return localStorage.getItem(SOUND_KEY) !== "0"; } catch { return true; } })();
-  let setupCfg = { aiCount: 2, first: "human" };
-  let guestName = (() => { try { return localStorage.getItem(GUEST_KEY) || "你"; } catch { return "你"; } })();
-  let pieceEls = {}; // "color:idx" -> DOM element
-  let legalCache = []; // 当前可选 legalMoves
-  let hasLiveGame = false;
-
-  function getStats() {
-    try { return Object.assign({ games: 0, wins: 0 }, JSON.parse(localStorage.getItem(STATS_KEY) || "{}")); }
-    catch { return { games: 0, wins: 0 }; }
-  }
-  function saveStats(st) { try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch {} }
-
-  function humanName() {
-    const u = window.StgAuth && window.StgAuth.getUser();
-    return u ? u.username : (guestName || "你");
-  }
-  function accountBound() { return !!(window.StgAuth && window.StgAuth.getUser()); }
-
-  // ---------- 音效 ----------
-  let actx = null;
-  function ac() {
-    if (!soundOn) return null;
-    try {
-      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-      if (actx.state === "suspended") actx.resume();
-      return actx;
-    } catch { return null; }
-  }
-  function tone(freq, dur, type = "sine", vol = 0.07, delay = 0) {
-    const a = ac(); if (!a) return;
-    try {
-      const o = a.createOscillator(), g = a.createGain();
-      o.type = type; o.frequency.value = freq;
-      const t0 = a.currentTime + delay;
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g); g.connect(a.destination);
-      o.start(t0); o.stop(t0 + dur + 0.02);
-    } catch {}
-  }
-  const sfx = {
-    step() { tone(420 + Math.random() * 60, 0.06, "triangle", 0.045); },
-    six() { tone(660, 0.12, "sine", 0.08); tone(880, 0.2, "sine", 0.08, 0.1); },
-    takeoff() { tone(380, 0.1, "sine", 0.07); tone(620, 0.2, "sine", 0.07, 0.08); },
-    jump() { tone(520, 0.08, "triangle", 0.07); tone(780, 0.16, "triangle", 0.07, 0.07); },
-    flight() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.18, "sine", 0.07, i * 0.09)); },
-    capture() { tone(300, 0.18, "sawtooth", 0.06); tone(150, 0.28, "sawtooth", 0.06, 0.1); },
-    home() { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.2, "triangle", 0.07, i * 0.07)); },
-    win() { [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, 0.24, "triangle", 0.09, i * 0.12)); },
+  // 52 格绝对外环：[x, y, 形状, 颜色编号]（abs 编号 1..52，存为 0..51 索引）
+  const RING_RAW = [
+    [38,-80,"t1",4],[38.5,-66,"hr",1],[38.5,-53.5,"hr",2],[38.5,-39,"t3",3],[38.5,-38,"t2",4],
+    [53,-38,"vr",1],[65.5,-38,"vr",2],[80,-38,"t1",3],[80,-24,"hr",4],[80,-12,"hr",1],
+    [80,0,"hr",2],[80,12,"hr",3],[80,24,"hr",4],[80,38,"t3",1],[65.5,38,"vr",2],
+    [53,38,"vr",3],[38.5,38,"t4",4],[38.5,39,"t1",1],[38.5,53.5,"hr",2],[38.5,66,"hr",3],
+    [38,80,"t3",4],[24,80,"vr",1],[12,80,"vr",2],[0,80,"vr",3],[-12,80,"vr",4],
+    [-24,80,"vr",1],[-38,80,"t4",2],[-38.5,66,"hr",3],[-38.5,53.5,"hr",4],[-38.5,39,"t2",1],
+    [-38.5,38,"t3",2],[-53,38,"vr",3],[-65.5,38,"vr",4],[-80,38,"t4",1],[-80,24,"hr",2],
+    [-80,12,"hr",3],[-80,0,"hr",4],[-80,-12,"hr",1],[-80,-24,"hr",2],[-80,-38,"t2",3],
+    [-65.5,-38,"vr",4],[-53,-38,"vr",1],[-38.5,-38,"t1",2],[-38.5,-39,"t4",3],[-38.5,-53.5,"hr",4],
+    [-38.5,-66,"hr",1],[-38,-80,"t2",2],[-24,-80,"vr",3],[-12,-80,"vr",4],[0,-80,"vr",1],
+    [12,-80,"vr",2],[24,-80,"vr",3]
+  ];
+  const TRI_OFFSET = { t1: [-2.2, 2.2], t2: [2.2, 2.2], t3: [-2.2, -2.2], t4: [2.2, -2.2] };
+  const TRI_D = {
+    t1: "M6.16 6.45A0.5 0.5 0 0 1 5.81 7.3H-5.5A2 2 0 0 1 -7.5 5.3V-5.81A0.5 0.5 0 0 1 -6.65 -6.16Z",
+    t2: "M-6.16 6.45A0.5 0.5 0 0 0 -5.81 7.3H5.5A2 2 0 0 0 7.5 5.3V-5.81A0.5 0.5 0 0 0 6.65 -6.16Z",
+    t3: "M6.16 -6.45A0.5 0.5 0 0 0 5.81 -7.3H-5.5A2 2 0 0 0 -7.5 -5.3V5.81A0.5 0.5 0 0 0 -6.65 6.16Z",
+    t4: "M-6.16 -6.45A0.5 0.5 0 0 1 -5.81 -7.3H5.5A2 2 0 0 1 7.5 -5.3V5.81A0.5 0.5 0 0 1 6.65 6.16Z"
   };
 
-  // ---------- Toast ----------
-  let toastTimer = null;
-  function toast(msg) {
-    const t = $("toast"); t.textContent = msg; t.classList.add("show");
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+  const RUNWAYS = {
+    red: [[0,-66],[0,-54],[0,-42],[0,-30],[0,-18]],
+    yellow: [[66,0],[54,0],[42,0],[30,0],[18,0]],
+    blue: [[0,66],[0,54],[0,42],[0,30],[0,18]],
+    green: [[-66,0],[-54,0],[-42,0],[-30,0],[-18,0]]
+  };
+  // 到家的飞机停回自己机库的 4 个圆圈，变成勾号徽章；中心四个大三角保持干净的风车造型
+  function finishLineCoord(color) {
+    const last = RUNWAYS[color][4]; // 跑道第 5 格 (距中心 18)
+    const ux = -last[0] / 18, uy = -last[1] / 18;
+    return { x: last[0] + ux * 5.5, y: last[1] + uy * 5.5 };
+  }
+  const HOME_TRI = {
+    red: "-11,-11 11,-11 0,0",
+    yellow: "11,-11 11,11 0,0",
+    blue: "11,11 -11,11 0,0",
+    green: "-11,11 -11,-11 0,0"
+  };
+
+  // 4 条首尾相接的矩形虚线航线：crossVictim 为该虚线穿越其跑道第 3 格 (rel=53) 的对手
+  const FLIGHTS = {
+    blue:   { from: [-38.5, -39], to: [38.5, -39], crossVictim: 'red' },
+    red:    { from: [38.5, 39], to: [-38.5, 39], crossVictim: 'blue' },
+    yellow: { from: [-38.5, 38], to: [-38.5, -38], crossVictim: 'green' },
+    green:  { from: [38.5, -38], to: [38.5, 38], crossVictim: 'yellow' }
+  };
+
+  const JUMP_RELS = [2, 6, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46];
+  const FLY_ENTRY = 18, FLY_EXIT = 30, FLY_JUMPS = 14;
+  const TRACK_END = 56;
+
+  function absRingCell(color, rel) {
+    return (((RING_ENTRY[color] - 1 + (rel - 1)) % 52) + 52) % 52 + 1;
   }
 
-  // ---------- 棋盘几何与绘制 ----------
-  function ringIdxOf(color, prog) { return (COLOR_DEF[color].start + prog) % RING_LEN; }
-
-  function buildBoardSvg() {
-    const S45 = 40;
-    let h = `<defs>
-      <pattern id="paperGrid" width="40" height="40" patternUnits="userSpaceOnUse">
-        <rect width="40" height="40" fill="#fbf8f0"/>
-      </pattern>
-    </defs>
-    <rect x="0" y="0" width="600" height="600" fill="#fbf8f0" rx="12"/>`;
-
-    // 四个角机库（6×6）
-    const bases = [
-      { c: "blue", x: 0, y: 0 },
-      { c: "yellow", x: 9, y: 0 },
-      { c: "red", x: 0, y: 9 },
-      { c: "green", x: 9, y: 9 },
-    ];
-    for (const b of bases) {
-      const d = COLOR_DEF[b.c];
-      h += `<rect x="${b.x * 40 + 3}" y="${b.y * 40 + 3}" width="234" height="234" rx="20" fill="${d.soft}" stroke="${d.hex}" stroke-width="3"/>`;
-      h += `<rect x="${b.x * 40 + 19}" y="${b.y * 40 + 19}" width="202" height="202" rx="14" fill="#fffdf8" opacity="0.85" stroke="${d.hex}" stroke-width="1.5"/>`;
-      for (const p of d.parks) {
-        h += `<circle cx="${p[0] * 40}" cy="${p[1] * 40}" r="29" fill="${d.soft}" stroke="${d.hex}" stroke-width="2.5" stroke-dasharray="5 3"/>`;
-        h += `<circle cx="${p[0] * 40}" cy="${p[1] * 40}" r="20" fill="#fff" opacity="0.6"/>`;
-      }
-      h += `<text x="${b.x * 40 + 120}" y="${b.y * 40 + 127}" text-anchor="middle" font-size="15" fill="${d.hex}" opacity="0.35" font-weight="700" letter-spacing="4">${d.name}方机库</text>`;
-    }
-
-    // 外环普通格
-    for (let i = 0; i < RING_LEN; i++) {
-      const [c, r] = RING[i];
-      const colKey = ringColor(i);
-      const d = COLOR_DEF[colKey];
-      const x = c * S45 + 1.5, y = r * S45 + 1.5;
-      if (TAKEOFF_RI.has(i)) {
-        // 起飞格
-        const owner = Object.keys(COLOR_DEF).find(k => COLOR_DEF[k].start === i);
-        const od = COLOR_DEF[owner];
-        h += `<rect x="${x}" y="${y}" width="37" height="37" rx="7" fill="${od.hex}" stroke="#fff" stroke-width="1.5"/>`;
-        h += `<text x="${c * 40 + 20}" y="${r * 40 + 26}" text-anchor="middle" font-size="22" fill="#fff">★</text>`;
-      } else if (FLIGHT_RING_OWNER[i]) {
-        const owner = FLIGHT_RING_OWNER[i];
-        const od = COLOR_DEF[owner];
-        h += `<rect x="${x}" y="${y}" width="37" height="37" rx="7" fill="${od.cell}" stroke="${od.hex}" stroke-width="2.5" stroke-dasharray="5 2.5"/>`;
-        h += `<text x="${c * 40 + 20}" y="${r * 40 + 28}" text-anchor="middle" font-size="24" fill="${od.hex}" font-weight="700">✈</text>`;
-      } else {
-        h += `<rect x="${x}" y="${y}" width="37" height="37" rx="7" fill="${d.cell}" stroke="#fff" stroke-width="1.5"/>`;
-        h += `<rect x="${c * 40 + 14}" y="${r * 40 + 14}" width="12" height="12" rx="3" fill="#fff" opacity="0.38"/>`;
-      }
-    }
-
-    // 航线虚线（画在中心方块下方，营造穿越中心效果）
-    for (const [riStr, owner] of Object.entries(FLIGHT_RING_OWNER)) {
-      const sColor = owner;
-      const startProg = FLIGHT_PROG;
-      const a = RING[(COLOR_DEF[sColor].start + startProg) % RING_LEN];
-      const b = RING[(COLOR_DEF[sColor].start + startProg + FLIGHT_JUMP) % RING_LEN];
-      const ax = a[0] * 40 + 20, ay = a[1] * 40 + 20, bx = b[0] * 40 + 20, by = b[1] * 40 + 20;
-      const hex = COLOR_DEF[sColor].hex;
-      h += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="${hex}" stroke-width="5" stroke-dasharray="10 7" opacity="0.55" stroke-linecap="round"/>`;
-      // 终点处画一个小箭头三角
-      const ang = Math.atan2(by - ay, bx - ax);
-      const tipX = bx - Math.cos(ang) * 18, tipY = by - Math.sin(ang) * 18;
-      const p1x = tipX - Math.cos(ang - 0.5) * 16, p1y = tipY - Math.sin(ang - 0.5) * 16;
-      const p2x = tipX - Math.cos(ang + 0.5) * 16, p2y = tipY - Math.sin(ang + 0.5) * 16;
-      h += `<polygon points="${tipX},${tipY} ${p1x},${p1y} ${p2x},${p2y}" fill="${hex}" opacity="0.75"/>`;
-    }
-
-    // 终点跑道 5 格
-    for (const key of ["blue", "yellow", "green", "red"]) {
-      const d = COLOR_DEF[key];
-      for (const [c, r] of d.home) {
-        h += `<rect x="${c * 40 + 1.5}" y="${r * 40 + 1.5}" width="37" height="37" rx="7" fill="${d.hex}" stroke="#fff" stroke-width="1.5"/>`;
-        h += `<circle cx="${c * 40 + 20}" cy="${r * 40 + 20}" r="5" fill="#fff" opacity="0.55"/>`;
-      }
-    }
-
-    // 中心 3×3 终点区
-    h += `<rect x="240" y="240" width="120" height="120" fill="#fffdf8" stroke="#d8cebc" stroke-width="2"/>`;
-    for (const key of ["blue", "yellow", "green", "red"]) {
-      const d = COLOR_DEF[key];
-      h += `<polygon points="${d.tri}" fill="${d.hex}" fill-opacity="0.88" stroke="#fffdf8" stroke-width="3" stroke-linejoin="round"/>`;
-    }
-    h += `<circle cx="300" cy="300" r="14" fill="#fffdf8" stroke="#b03a2e" stroke-width="2.5"/>`;
-    h += `<text x="300" y="305" text-anchor="middle" font-size="14" fill="#b03a2e" font-weight="700">胜</text>`;
-
-    $("boardSvg").innerHTML = h;
+  // 逻辑格 key：同一物理位置共用一个 key（用于撞机与叠机判定）
+  function cellKey(color, pos) {
+    if (pos === -1 || pos >= TRACK_END) return null;
+    if (pos === 0) return 'L:' + color;
+    if (pos >= 1 && pos <= 50) return 'R:' + absRingCell(color, pos);
+    return 'W:' + color + ':' + pos;
   }
 
-  function planeSvg(colorHex, isMoving) {
-    // 俯视小飞机图标（机头朝上，通过外层旋转指向移动方向）
-    return `<svg viewBox="0 0 64 64">
-      <path d="M32 4 C35 4 37 9 37 14 L37 24 L58 37 L58 43 L37 37 L37 50 L45 55 L45 60 L32 57 L19 60 L19 55 L27 50 L27 37 L6 43 L6 37 L27 24 L27 14 C27 9 29 4 32 4 Z"
-        fill="${colorHex}" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke"/>
-      <circle cx="32" cy="15" r="2.8" fill="#fff" opacity="0.85"/>
-    </svg>`;
+  function isJumpCell(pos) {
+    return JUMP_RELS.includes(pos);
   }
 
-  function isInActive(color) {
-    if (!S) return false;
-    return S.players.some(p => p.color === color);
-  }
-
-  // 计算某格上叠加棋子的像素偏移
-  function stackOffset(slot, total, cellPx) {
-    if (total <= 1) return [0, 0];
-    const spread = cellPx * 0.2;
-    const patterns = {
-      2: [[-0.5, 0], [0.5, 0]],
-      3: [[-0.5, -0.42], [0.5, -0.42], [0, 0.46]],
-      4: [[-0.48, -0.48], [0.48, -0.48], [-0.48, 0.48], [0.48, 0.48]],
-    };
-    const arr = patterns[Math.min(4, total)] || patterns[4];
-    const p = arr[slot % arr.length];
-    return [p[0] * spread * 2, p[1] * spread * 2];
-  }
-
-  function pieceXY(color, prog, idx, allCoords, cellPx) {
-    const d = COLOR_DEF[color];
-    if (prog === -1) return [d.parks[idx][0] * cellPx, d.parks[idx][1] * cellPx];
-    if (prog >= 56) return [d.homeSpots[idx][0] * cellPx, d.homeSpots[idx][1] * cellPx];
-    if (prog >= 51) {
-      const cell = d.home[prog - 51];
-      return [(cell[0] + 0.5) * cellPx, (cell[1] + 0.5) * cellPx];
+  function coordOf(color, pos, pieceIdx = 0) {
+    if (pos === -1) {
+      const [bx, by] = BASE_POS[color];
+      const off = [[-5.6,-5.6],[5.6,-5.6],[-5.6,5.6],[5.6,5.6]][pieceIdx % 4];
+      return { x: bx + off[0], y: by + off[1] };
     }
-    // 外环格：按同格棋子做轻微错位
-    const ri = ringIdxOf(color, prog);
-    const group = allCoords.filter(p => p.ri === ri);
-    const slot = group.findIndex(p => p.color === color && p.idx === idx);
-    const cell = RING[ri];
-    const [ox, oy] = stackOffset(Math.max(0, slot), group.length, cellPx);
-    return [(cell[0] + 0.5) * cellPx + ox, (cell[1] + 0.5) * cellPx + oy];
+    if (pos === 0) return { x: LAUNCH_POS[color][0], y: LAUNCH_POS[color][1] };
+    if (pos >= 1 && pos <= 50) {
+      const [x, y, shape] = RING_RAW[absRingCell(color, pos) - 1];
+      const to = TRI_OFFSET[shape] || [0, 0];
+      return { x: x + to[0], y: y + to[1] };
+    }
+    if (pos >= 51 && pos <= 55) {
+      const [x, y] = RUNWAYS[color][pos - 51];
+      return { x, y };
+    }
+    if (pos === TRACK_END) {
+      const p = coordOf(color, -1, pieceIdx);
+      return { x: p.x, y: p.y };
+    }
+    const fl = finishLineCoord(color);
+    return { x: fl.x, y: fl.y };
   }
 
-  function syncPieces(options = {}) {
-    if (!S) return;
-    const layer = $("pieceLayer");
-    const inner = $("boardInner");
-    const w = inner.clientWidth || 600;
-    const cellPx = w / 15;
-    const pieceSize = cellPx * 1.08;
-
-    const allCoords = [];
-    for (const p of S.players) {
-      for (let i = 0; i < 4; i++) {
-        const prog = S.pieces[p.color][i];
-        if (prog >= 0 && prog <= 50) allCoords.push({ color: p.color, idx: i, ri: ringIdxOf(p.color, prog) });
-      }
-    }
-    // 收集当前存在的棋子 DOM
-    const wanted = new Set();
-    for (const p of S.players) {
-      const d = COLOR_DEF[p.color];
-      for (let i = 0; i < 4; i++) {
-        const key = p.color + ":" + i;
-        wanted.add(key);
-        let el = pieceEls[key];
-        if (!el) {
-          el = document.createElement("div");
-          el.className = "piece";
-          el.dataset.key = key;
-          el.innerHTML = planeSvg(d.hex, false);
-          el.onclick = () => onPieceClick(p.color, i);
-          layer.appendChild(el);
-          pieceEls[key] = el;
-        }
-        el.style.width = pieceSize + "px";
-        el.style.height = pieceSize + "px";
-        el.style.zIndex = (S.movingKey === key ? 80 : 20 + i) + (progStackZ(S.pieces[p.color][i]) * 5);
-        const movable = isPieceMovableNow(p.color, i);
-        el.classList.toggle("movable", movable);
-        el.classList.toggle("moving", S.movingKey === key);
-        el.style.cursor = movable ? "pointer" : "default";
-        const [x, y] = pieceXY(p.color, S.pieces[p.color][i], i, allCoords, cellPx);
-        if (options.noTransition || (S.movingKey === key && options.instantStep)) el.style.transitionDuration = "0s";
-        else if (options.flightMs) el.style.transitionDuration = options.flightMs + "ms";
-        else el.style.transitionDuration = "0.2s";
-        const angle = S.facing && S.facing[key] != null ? S.facing[key] : 0;
-        el.style.transform = `translate(${(x - pieceSize / 2).toFixed(1)}px, ${(y - pieceSize / 2).toFixed(1)}px) rotate(${angle}deg)`;
-      }
-    }
-    for (const k of Object.keys(pieceEls)) {
-      if (!wanted.has(k)) { pieceEls[k].remove(); delete pieceEls[k]; }
-    }
-  }
-  function progStackZ(prog) { return prog === -1 ? 0 : prog === 56 ? 2 : 3; }
-
-  // 记录朝向（让机头朝向移动方向）
-  function updateFacing(color, idx, fromProg, toProg) {
-    if (!S) return;
-    if (!S.facing) S.facing = {};
-    const key = color + ":" + idx;
-    const d = COLOR_DEF[color];
-    let a = null;
-    if (toProg === -1) a = 0;
-    else if (toProg === 56) {
-      a = color === "red" ? 0 : color === "blue" ? 90 : color === "yellow" ? 180 : -90;
-    } else if (toProg >= 51) {
-      a = color === "blue" ? 90 : color === "yellow" ? 180 : color === "green" ? -90 : 0;
-    } else if (toProg >= 0) {
-      const ri = ringIdxOf(color, toProg);
-      const prev = (toProg === 0 || fromProg === -1) ? ri : ringIdxOf(color, toProg - 1);
-      const next = ringIdxOf(color, toProg + 1);
-      const p0 = RING[prev], p1 = RING[next];
-      const dx = p1[0] - p0[0], dy = p1[1] - p0[1];
-      a = Math.atan2(dy, dx) * 180 / Math.PI + 90;
-    }
-    if (a != null) S.facing[key] = a;
+  // 移动过程经过的位置坐标（56 先落在终点线前，再由 home 弧线飞回机库）
+  function stepCoordOf(color, pos, pieceIdx) {
+    if (pos === TRACK_END) return finishLineCoord(color);
+    return coordOf(color, pos, pieceIdx);
   }
 
-  // ---------- 规则计算 ----------
-  function computeMove(color, idx, dice, piecesMap) {
-    const pieces = piecesMap || S.pieces;
-    const from = pieces[color][idx];
-    if (from === 56) return null;
-    if (from === -1) {
-      if (dice !== 6) return null;
-      const mv = { color, idx, from, to: 0, finalProg: 0, bounce: false, flightTo: null, jumpTo: null, captures: [], homeReached: false, takeoff: true };
-      finishLanding(mv, pieces);
-      return mv;
+  const DIR_ANGLE = {};
+  for (const c of ORDER) {
+    DIR_ANGLE[c] = {};
+    for (let p = 0; p <= 55; p++) {
+      const a = coordOf(c, p, 0), b = coordOf(c, p + 1, 0);
+      DIR_ANGLE[c][p] = Math.round(Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI);
     }
-    const raw = from + dice;
-    let to, bounce = false;
-    if (raw > 56) { to = 112 - raw; bounce = true; }
-    else to = raw;
-    const mv = { color, idx, from, to, raw, finalProg: to, bounce, flightTo: null, jumpTo: null, captures: [], homeReached: false, takeoff: false };
-    finishLanding(mv, pieces);
-    return mv;
+    DIR_ANGLE[c][TRACK_END] = Math.round(Math.atan2(-BASE_POS[c][1], -BASE_POS[c][0]) * 180 / Math.PI);
   }
 
-  function finishLanding(mv, pieces) {
-    let p = mv.to;
-    if (p >= 0 && p <= 50) {
-      const ri = ringIdxOf(mv.color, p);
-      if (FLIGHT_RING_OWNER[ri] === mv.color) {
-        mv.flightTo = p + FLIGHT_JUMP; // 11 + 20 = 31，仍为外环
-        p = mv.flightTo;
-      } else if (!FLIGHT_RING_OWNER[ri] && !TAKEOFF_RI.has(ri) && ringColor(ri) === mv.color && p + 4 <= 50) {
-        mv.jumpTo = p + 4;
-        p = mv.jumpTo;
-      }
-    }
-    mv.finalProg = p;
-    mv.homeReached = (p === 56);
-    if (p >= 0 && p <= 50) {
-      const targetRi = ringIdxOf(mv.color, p);
-      for (const oppColor of Object.keys(COLOR_DEF)) {
-        if (oppColor === mv.color) continue;
-        if (!isColorInGame(oppColor, pieces)) continue;
-        for (let j = 0; j < 4; j++) {
-          const op = pieces[oppColor][j];
-          if (op >= 0 && op <= 50 && ringIdxOf(oppColor, op) === targetRi) {
-            mv.captures.push({ color: oppColor, idx: j, fromProg: op });
-          }
-        }
-      }
-    }
-  }
-  function isColorInGame(color, pieces) {
-    if (S && pieces === S.pieces) return isInActive(color);
-    return true;
+  function canTakeOff(dice, mode) {
+    if (mode === '56') return dice === 5 || dice === 6;
+    if (mode === 'even') return dice % 2 === 0;
+    return dice === 6;
   }
 
-  function legalMoves(color, dice) {
+  function piecesOnCell(P, key, excludeColor = null) {
     const out = [];
-    for (let i = 0; i < 4; i++) {
-      const m = computeMove(color, i, dice);
-      if (m) out.push(m);
+    if (!key) return out;
+    for (const c of ORDER) {
+      if (c === excludeColor || !P[c]) continue;
+      for (let i = 0; i < 4; i++) {
+        if (cellKey(c, P[c][i]) === key) out.push({ color: c, idx: i, pos: P[c][i] });
+      }
     }
     return out;
   }
 
-  function isPieceMovableNow(color, idx) {
-    if (!S || S.phase !== "select") return false;
-    const cp = S.players[S.turnIdx];
-    if (!cp || !cp.isHuman || cp.color !== color) return false;
-    return legalCache.some(m => m.idx === idx);
+  function enemyStackAt(P, key, moverColor) {
+    if (!key) return null;
+    const byColor = {};
+    for (const it of piecesOnCell(P, key, moverColor)) {
+      byColor[it.color] = byColor[it.color] || [];
+      byColor[it.color].push(it);
+    }
+    for (const c in byColor) if (byColor[c].length >= 2) return { color: c, list: byColor[c] };
+    return null;
   }
 
-  // 危险评估：敌方在 1..6 环步内可能撞击落点
-  function dangerAtRing(targetRi) {
-    if (targetRi < 0 || targetRi > 55) return 0;
+  function rangeSteps(a, b) {
+    const out = [];
+    const dir = b >= a ? 1 : -1;
+    for (let r = a + dir; dir > 0 ? r <= b : r >= b; r += dir) out.push(r);
+    return out;
+  }
+
+  // ==================== 核心规则推演（纯函数） ====================
+  function computeMove(pieces, color, idx, dice, rules) {
+    const P = {};
+    for (const c of ORDER) if (pieces[c]) P[c] = pieces[c].slice();
+    if (!P[color]) return { ok: false, reason: '玩家不在局中' };
+    const curPos = P[color][idx];
+    const timeline = [];
+    const summary = { kills: 0, tookOff: false, jumped: false, flew: false, bounced: false, finishedPiece: false, selfKilled: false, crossBlocked: false };
+
+    const dropTimelineKill = (victims, label) => {
+      if (!victims.length) return;
+      timeline.push({ t: 'kill', list: victims.map(v => ({ color: v.color, idx: v.idx, pos: v.pos })), label: label || ('撞落 ' + victims.length + ' 架') });
+    };
+
+    const beatSinglesAt = (posRel) => {
+      const key = cellKey(color, posRel);
+      if (!key) return;
+      const byColor = {};
+      for (const it of piecesOnCell(P, key, color)) {
+        (byColor[it.color] = byColor[it.color] || []).push(it);
+      }
+      const victims = [];
+      for (const ec in byColor) {
+        if (byColor[ec].length === 1) {
+          const v = byColor[ec][0];
+          P[ec][v.idx] = -1;
+          victims.push(v);
+        }
+      }
+      if (victims.length) {
+        summary.kills += victims.length;
+        dropTimelineKill(victims, victims.length > 1 ? '撞落 ' + victims.length + ' 架！' : '击落！');
+      }
+    };
+
+    // 跳子 fromRel -> toRel，被敌方叠机挡住（中途或落点）则跳不动
+    const tryJump = (fromRel, toRel) => {
+      for (let r = Math.min(fromRel, toRel) + 1; r < Math.max(fromRel, toRel); r++) {
+        if (enemyStackAt(P, cellKey(color, r), color)) return false;
+      }
+      if (enemyStackAt(P, cellKey(color, toRel), color)) return false;
+      beatSinglesAt(fromRel);
+      P[color][idx] = toRel;
+      summary.jumped = true;
+      timeline.push({ t: 'arc', color, idx, from: fromRel, to: toRel, kind: 'jump', height: 14 });
+      beatSinglesAt(toRel);
+      return true;
+    };
+
+    // 飞棋：fromRel 必为 FLY_ENTRY(18)。afterJump=true 表示由 14 跳来，飞完停在 30；false 表示直飞过来，飞完再跳 30->34
+    const handleFly = (afterJump) => {
+      const fl = FLIGHTS[color];
+      const cv = fl.crossVictim;
+      const crossPieces = (P[cv] || []).map((p, i) => ({ pos: p, idx: i })).filter(x => x.pos === 53);
+      if (crossPieces.length >= 2) {
+        summary.crossBlocked = true;
+        timeline.push({ t: 'note', color, pos: FLY_ENTRY, text: '航线被叠机堵住，跳格绕行' });
+        tryJump(FLY_ENTRY, FLY_ENTRY + 4);
+        return;
+      }
+      if (crossPieces.length === 1) {
+        P[cv][crossPieces[0].idx] = -1;
+        summary.kills += 1;
+        dropTimelineKill([{ color: cv, idx: crossPieces[0].idx, pos: 53 }], '交叉点击落！');
+      }
+      const targetStack = enemyStackAt(P, cellKey(color, FLY_EXIT), color);
+      P[color][idx] = FLY_EXIT;
+      summary.flew = true;
+      timeline.push({ t: 'arc', color, idx, from: FLY_ENTRY, to: FLY_EXIT, kind: 'fly', height: 0 });
+      if (targetStack) {
+        P[color][idx] = -1;
+        for (const v of targetStack.list) P[v.color][v.idx] = -1;
+        summary.selfKilled = true;
+        summary.kills += targetStack.list.length;
+        timeline.push({ t: 'kill', list: [{ color, idx, pos: FLY_EXIT }, ...targetStack.list], label: '撞上叠机！' });
+        return;
+      }
+      beatSinglesAt(FLY_EXIT);
+      if (!afterJump) tryJump(FLY_EXIT, FLY_EXIT + 4);
+    };
+
+    const findStackBlock = (fromRel, steps) => {
+      for (let s = 1; s <= steps; s++) {
+        const r = fromRel + s;
+        if (r > 50) break;
+        const st = enemyStackAt(P, cellKey(color, r), color);
+        if (st) return { rel: r, isExact: s === steps, stack: st };
+      }
+      return null;
+    };
+
+    const resolveLanding = (rel) => {
+      if (rel >= 51) return; // 跑道与终点安全，在 runway 逻辑处理终点到家
+      beatSinglesAt(rel);
+      P[color][idx] = rel;
+      if (rel === FLY_JUMPS) {
+        if (tryJump(FLY_JUMPS, FLY_ENTRY)) handleFly(true);
+      } else if (rel === FLY_ENTRY) {
+        handleFly(false);
+      } else if (isJumpCell(rel)) {
+        tryJump(rel, rel + 4);
+      }
+    };
+
+    const finishResult = () => {
+      const allHome = P[color].every(p => p === TRACK_END);
+      return {
+        ok: true,
+        afterPieces: P,
+        timeline,
+        summary: Object.assign(summary, { won: allHome, landedRel: P[color][idx], extraRoll: dice === 6 })
+      };
+    };
+
+    if (curPos === TRACK_END) return { ok: false, reason: '这架飞机已经到家了' };
+
+    if (curPos === -1) {
+      if (!canTakeOff(dice, rules.takeoff)) return { ok: false, reason: '需要掷出指定点数才能起飞' };
+      P[color][idx] = 0;
+      summary.tookOff = true;
+      timeline.push({ t: 'arc', color, idx, from: -1, to: 0, kind: 'takeoff', height: 8 });
+      return finishResult();
+    }
+
+    const fromRel = curPos;
+    const landRaw = fromRel + dice;
+
+    // 行进途中的敌方叠机阻挡（仅主环 1..50）
+    const block = findStackBlock(fromRel, Math.min(dice, Math.max(0, 50 - fromRel)));
+    if (block) {
+      if (block.isExact) {
+        P[color][idx] = -1;
+        for (const v of block.stack.list) P[v.color][v.idx] = -1;
+        summary.selfKilled = true;
+        summary.kills += block.stack.list.length;
+        timeline.push({ t: 'walk', color, idx, steps: rangeSteps(fromRel, block.rel) });
+        timeline.push({ t: 'kill', list: [{ color, idx, pos: block.rel }, ...block.stack.list], label: '撞上叠机！' });
+        return finishResult();
+      }
+      const rem = dice - (block.rel - fromRel);
+      const backTarget = Math.max(0, block.rel - rem);
+      summary.bounced = true;
+      timeline.push({ t: 'walk', color, idx, steps: rangeSteps(fromRel, block.rel) });
+      timeline.push({ t: 'walk', color, idx, steps: rangeSteps(block.rel, backTarget), back: true });
+      timeline.push({ t: 'note', color, pos: block.rel, text: '叠机弹回！' });
+      P[color][idx] = backTarget;
+      beatSinglesAt(backTarget);
+      return finishResult();
+    }
+
+    if (landRaw > TRACK_END) {
+      if (rules.bounceEnd) {
+        const backTarget = TRACK_END - (landRaw - TRACK_END);
+        summary.bounced = true;
+        timeline.push({ t: 'walk', color, idx, steps: rangeSteps(fromRel, TRACK_END) });
+        timeline.push({ t: 'walk', color, idx, steps: rangeSteps(TRACK_END, backTarget), back: true });
+        P[color][idx] = backTarget;
+        return finishResult();
+      }
+      P[color][idx] = TRACK_END;
+      timeline.push({ t: 'walk', color, idx, steps: rangeSteps(fromRel, 55) });
+      timeline.push({ t: 'arc', color, idx, from: 55, to: TRACK_END, kind: 'home', height: 12 });
+      summary.finishedPiece = true;
+      timeline.push({ t: 'note', color, pos: TRACK_END, text: '到家！' });
+      return finishResult();
+    }
+
+    timeline.push({ t: 'walk', color, idx, steps: rangeSteps(fromRel, landRaw) });
+    P[color][idx] = landRaw;
+    if (landRaw === TRACK_END) {
+      summary.finishedPiece = true;
+      timeline.push({ t: 'arc', color, idx, from: 55, to: TRACK_END, kind: 'home', height: 12 });
+      timeline.push({ t: 'note', color, pos: TRACK_END, text: '到家！' });
+    } else {
+      resolveLanding(landRaw);
+    }
+    return finishResult();
+  }
+
+  function legalMoves(pieces, color, dice, rules) {
+    const arr = pieces[color];
+    if (!arr) return [];
+    const out = [];
+    for (let i = 0; i < 4; i++) {
+      const p = arr[i];
+      if (p === TRACK_END) continue;
+      if (p === -1 && !canTakeOff(dice, rules.takeoff)) continue;
+      out.push(i);
+    }
+    return out;
+  }
+
+  // ==================== AI 决策 ====================
+  function posValue(pos) {
+    if (pos === TRACK_END) return 100;
+    if (pos >= 51) return 70 + (pos - 50) * 3.5;
+    if (pos === -1) return -12;
+    if (pos === 0) return 5;
+    return pos;
+  }
+
+  function threatRisk(P, color, pos) {
+    if (pos < 1 || pos > 50) return 0;
+    const myKey = cellKey(color, pos);
     let danger = 0;
-    for (const p of S.players) {
-      if (p.color === curColor()) continue;
-      for (let j = 0; j < 4; j++) {
-        const op = S.pieces[p.color][j];
-        if (op < 0 || op > 50) continue;
-        const ori = ringIdxOf(p.color, op);
-        const gap = (targetRi - ori + RING_LEN) % RING_LEN;
-        // 若敌方在 6 步内进入自己家跑道则不会继续沿环追到此处
-        if (gap >= 1 && gap <= 6 && op + gap <= 50) {
-          danger += (7 - gap) * 3;
+    for (const ec of ORDER) {
+      if (ec === color || !P[ec]) continue;
+      for (const ep of P[ec]) {
+        if (ep < 0 || ep > 50) continue;
+        for (let d = 1; d <= 6; d++) {
+          if (ep + d <= 50 && cellKey(ec, ep + d) === myKey) danger += (d === 6 ? 1.3 : 1);
+        }
+        // 虚线飞行威胁（落到 18 后可到 30 或 34）
+        if (cellKey(ec, FLY_EXIT) === myKey || cellKey(ec, FLY_EXIT + 4) === myKey) {
+          // 敌方在能走到 18 的范围内
+          for (let d = 1; d <= 6; d++) if (ep + d === FLY_ENTRY) danger += 1.4;
         }
       }
     }
-    return danger;
+    return Math.min(0.75, danger * 0.045);
   }
 
-  function aiPickMove(legal) {
-    let best = null, bestScore = -Infinity;
-    for (const m of legal) {
-      let sc = m.finalProg * 0.38 + Math.random() * 5;
-      if (m.homeReached) sc += 110;
-      if (m.captures.length) {
-        sc += m.captures.length * 75 + m.captures.reduce((s, c) => s + Math.max(0, c.fromProg) * 0.6, 0);
+  function aiScoreResult(res, piecesBefore, color, idx) {
+    if (!res.ok) return -1e9;
+    const P = res.afterPieces;
+    const s = res.summary;
+    if (s.won) return 1e7;
+
+    let score = 0;
+    for (const step of res.timeline) {
+      if (step.t === 'kill') {
+        for (const k of step.list) {
+          if (k.color !== color) score += posValue(k.pos) * 0.85 + 28;
+        }
       }
-      if (m.takeoff) sc += 52;
-      if (m.flightTo != null) sc += 48;
-      if (m.jumpTo != null) sc += 28;
-      // 进入终点跑道安全性
-      if (m.finalProg >= 51) sc += 25 + (m.finalProg - 50) * 4;
-      // 离开/进入危险评估
-      const oldRisk = (m.from >= 0 && m.from <= 50) ? dangerAtRing(ringIdxOf(m.color, m.from)) : 0;
-      const newRisk = (m.finalProg >= 0 && m.finalProg <= 50) ? dangerAtRing(ringIdxOf(m.color, m.finalProg)) : 0;
-      sc += oldRisk * 0.8 - newRisk * 1.05;
-      // 尽量不要把起飞点当跳板轻易离开（飞行奖励已覆盖）
-      if (sc > bestScore) { bestScore = sc; best = m; }
+    }
+
+    const beforePos = piecesBefore[color][idx];
+    const afterPos = P[color][idx];
+
+    if (s.selfKilled || afterPos === -1) {
+      return score - (posValue(beforePos) + 60);
+    }
+
+    score += (posValue(afterPos) - posValue(beforePos)) * 1.25;
+    if (s.tookOff) {
+      const activeCount = piecesBefore[color].filter(p => p >= 0 && p < TRACK_END).length;
+      score += activeCount < 2 ? 32 : activeCount < 3 ? 18 : 4;
+    }
+    if (s.finishedPiece) score += 145;
+    else if (afterPos >= 51) score += 32;
+
+    const key = cellKey(color, afterPos);
+    if (key && afterPos !== 0) {
+      const mates = piecesOnCell(P, key).filter(x => x.color === color).length;
+      if (mates >= 2) score += 14;
+    }
+
+    score -= threatRisk(P, color, afterPos) * Math.max(10, posValue(afterPos)) * 1.4;
+    score += (Math.random() - 0.5) * 8;
+    return score;
+  }
+
+  function chooseAiMove(pieces, color, dice, rules) {
+    const moves = legalMoves(pieces, color, dice, rules);
+    if (!moves.length) return -1;
+    let best = moves[0], bestScore = -Infinity;
+    for (const idx of moves) {
+      const res = computeMove(pieces, color, idx, dice, rules);
+      const sc = aiScoreResult(res, pieces, color, idx);
+      if (sc > bestScore) { bestScore = sc; best = idx; }
     }
     return best;
   }
 
-  // ---------- 对局流程 ----------
-  function curColor() { return S.players[S.turnIdx].color; }
+  // ==================== 音效 ====================
+  let soundOn = localStorage.getItem('fxq_sound') !== '0';
+  let actx = null;
+  function tone(freq, dur = 0.08, type = 'sine', gain = 0.08, delay = 0) {
+    if (!soundOn) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = actx.currentTime + delay;
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(gain, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.01);
+    } catch (_) {}
+  }
+  const sfx = {
+    roll: () => { for (let i = 0; i < 5; i++) tone(280 + Math.random() * 220, 0.04, 'triangle', 0.05, i * 0.07); },
+    step: () => tone(520 + Math.random() * 60, 0.04, 'triangle', 0.04),
+    takeoff: () => { tone(420, 0.1, 'sine', 0.07, 0); tone(640, 0.14, 'sine', 0.07, 0.08); },
+    jump: () => { tone(500, 0.09, 'sine', 0.07, 0); tone(820, 0.14, 'sine', 0.07, 0.07); },
+    fly: () => { tone(360, 0.35, 'sine', 0.06, 0); tone(880, 0.32, 'sine', 0.06, 0.12); },
+    kill: () => { tone(240, 0.16, 'sawtooth', 0.08, 0); tone(140, 0.22, 'sawtooth', 0.07, 0.08); },
+    home: () => { [523, 659, 784].forEach((f, i) => tone(f, 0.14, 'sine', 0.07, i * 0.08)); },
+    win: () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'triangle', 0.08, i * 0.12)); },
+    lose: () => { [420, 350, 280].forEach((f, i) => tone(f, 0.2, 'sine', 0.07, i * 0.14)); }
+  };
 
-  function newPlayers(aiCount) {
-    const colors = aiCount === 1 ? ["red", "yellow"] : aiCount === 2 ? ["red", "blue", "yellow"] : ["red", "blue", "yellow", "green"];
-    return colors.map(c => ({
+  // ==================== 游戏状态与存档 ====================
+  const SAVE_KEY = 'fxq_save_v3';
+  const STATS_KEY = 'fxq_stats_v3';
+  let SPEED = 1;
+  let gameToken = 0;
+  let pieceEls = {};
+  let floatLayer = null, pieceLayer = null, trailLayer = null;
+  let legalNow = [];
+  let autoTimer = null;
+
+  function defaultRules() {
+    return { count: 4, p2color: 'blue', takeoff: '6', sixPunish: true, bounceEnd: true };
+  }
+
+  function humanName() {
+    try {
+      const u = window.StgAuth && window.StgAuth.getUser();
+      if (u && u.username) return u.username;
+    } catch (_) {}
+    return '你';
+  }
+
+  function playersForRules(rules) {
+    let cols;
+    if (rules.count === 2) cols = ['red', rules.p2color || 'blue'];
+    else if (rules.count === 3) cols = ['red', 'yellow', 'blue'];
+    else cols = ['red', 'yellow', 'blue', 'green'];
+    cols = cols.filter((c, i) => cols.indexOf(c) === i && c !== 'red' || i === 0);
+    return cols.map((c, i) => ({
       color: c,
-      isHuman: c === "red",
-      name: c === "red" ? humanName() : AI_NAMES[c],
+      isHuman: i === 0,
+      name: i === 0 ? humanName() : AI_NAMES[c]
     }));
   }
 
+  function loadStats() {
+    try { return JSON.parse(localStorage.getItem(STATS_KEY) || '{"games":0,"wins":0}'); }
+    catch (_) { return { games: 0, wins: 0 }; }
+  }
+  function saveStats(st) { try { localStorage.setItem(STATS_KEY, JSON.stringify(st)); } catch (_) {} }
+
+  let S = null;
+
+  function freshPieces() {
+    return { red: [-1,-1,-1,-1], yellow: [-1,-1,-1,-1], blue: [-1,-1,-1,-1], green: [-1,-1,-1,-1] };
+  }
+
   function startGame(opts = {}) {
-    hasLiveGame = true;
     gameToken++;
-    legalCache = [];
-    const aiCount = opts.aiCount || 2;
-    const players = newPlayers(aiCount);
-    let firstIdx = 0;
-    if (opts.first === "random") firstIdx = Math.floor(Math.random() * players.length);
-    const pieces = { red: [-1, -1, -1, -1], blue: [-1, -1, -1, -1], yellow: [-1, -1, -1, -1], green: [-1, -1, -1, -1] };
+    if (autoTimer) clearTimeout(autoTimer);
+    const rules = Object.assign(defaultRules(), opts.rules || {});
+    const players = playersForRules(rules);
     S = {
-      v: 1, players, turnIdx: firstIdx, phase: "roll", dice: null, consecSix: 0,
-      pieces, winner: null, logs: [], movingKey: null, facing: {},
-      sound: soundOn,
+      rules,
+      players,
+      pieces: freshPieces(),
+      turnIdx: 0,
+      phase: 'rolling',
+      dice: null,
+      sixRun: 0,
+      kills: {},
+      msg: '轮到 ' + players[0].name,
+      sub: '',
+      lastRoll: null
     };
-    closeModal("setupModal"); closeModal("overModal");
-    clearResumeBar();
-    addLog(`新的一局起飞！${players.map(p => p.name).join("、")} 参战`, "red");
+    for (const p of players) S.kills[p.color] = 0;
+    closeMask('overMask');
+    clearSave();
+    saveGame();
+    buildPiecesDOM();
     renderAll();
-    beginTurn(false);
+    maybeScheduleAuto();
   }
 
-  function saveStable(extraPending = false) {
-    if (!S || S.phase === "over") { try { localStorage.removeItem(SAVE_KEY); } catch {} return; }
+  function saveGame() {
+    if (!S || S.phase === 'over') return;
     try {
-      const snap = {
-        v: 1, players: S.players.map(p => ({ color: p.color, isHuman: p.isHuman, name: p.name })),
-        turnIdx: S.turnIdx, pieces: S.pieces, consecSix: S.consecSix, logs: S.logs.slice(0, 20),
-        extraPending, savedAt: Date.now(),
-      };
-      localStorage.setItem(SAVE_KEY, JSON.stringify(snap));
-    } catch {}
-    clearResumeBar();
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        rules: S.rules, players: S.players, pieces: S.pieces, turnIdx: S.turnIdx,
+        sixRun: S.sixRun, kills: S.kills
+      }));
+    } catch (_) {}
   }
+  function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (_) {} }
 
-  function loadSavedSnapshot(snap) {
-    if (!snap || !Array.isArray(snap.players) || !snap.players.length || !snap.pieces) return false;
-    hasLiveGame = true;
-    gameToken++;
-    legalCache = [];
-    S = {
-      v: 1, players: snap.players, turnIdx: snap.turnIdx || 0, phase: "roll", dice: null,
-      consecSix: snap.consecSix || 0, pieces: snap.pieces, winner: null, logs: snap.logs || [],
-      movingKey: null, facing: {}, sound: soundOn,
-    };
-    syncHumanName();
-    closeModal("setupModal"); closeModal("overModal");
-    clearResumeBar();
-    renderAll();
-    beginTurn(!!snap.extraPending);
-    return true;
-  }
-
-  function checkResumeSave() {
+  function loadSavedGame() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return;
-      const snap = JSON.parse(raw);
-      if (!snap || !snap.savedAt || Date.now() - snap.savedAt > 7 * 864e5) return;
-      if (S && S.phase !== "over") return; // 已有正在进行的对局
-      const wrap = $("resumeWrap");
-      wrap.innerHTML = `<div class="resume-bar"><span>发现一局未下完的飞行棋（${snap.players.map(p => esc(p.name)).join("、" )}），要继续吗？</span><div style="display:flex;gap:6px;"><button class="btn primary" id="resumeYes">继续对局</button><button class="btn" id="resumeNo">开始新局</button></div></div>`;
-      $("resumeYes").onclick = () => {
-        if (!loadSavedSnapshot(snap)) toast("存档已失效");
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      if (!d || !Array.isArray(d.players) || d.players.length < 2 || !d.pieces) return false;
+      for (const pl of d.players) {
+        if (!ORDER.includes(pl.color) || !Array.isArray(d.pieces[pl.color]) || d.pieces[pl.color].length !== 4) return false;
+      }
+      gameToken++;
+      S = {
+        rules: Object.assign(defaultRules(), d.rules || {}),
+        players: d.players.map((pl, i) => ({ ...pl, isHuman: i === 0 })),
+        pieces: d.pieces,
+        turnIdx: Math.min(d.turnIdx || 0, d.players.length - 1),
+        phase: 'rolling',
+        dice: null,
+        sixRun: d.sixRun || 0,
+        kills: d.kills || {},
+        msg: '继续对局 · 轮到 ' + (d.players[Math.min(d.turnIdx || 0, d.players.length - 1)]?.name || ''),
+        sub: '',
+        lastRoll: null
       };
-      $("resumeNo").onclick = () => { try { localStorage.removeItem(SAVE_KEY); } catch {} clearResumeBar(); openSetupModal(); };
-    } catch {}
-  }
-  function clearResumeBar() { $("resumeWrap").innerHTML = ""; }
-
-  async function beginTurn(extraRoll = false) {
-    if (!S || S.phase === "over") return;
-    const tok = gameToken;
-    legalCache = [];
-    S.movingKey = null;
-    // 同步人类玩家实时账号名
-    for (const p of S.players) if (p.isHuman) p.name = humanName();
-
-    if (S.consecSix >= 3) S.consecSix = 0;
-    const cp = S.players[S.turnIdx];
-    if (cp.isHuman) {
-      S.phase = "roll";
+      S.players[0].name = humanName();
+      closeMask('overMask');
+      buildPiecesDOM();
       renderAll();
-      saveStable(extraRoll);
-    } else {
-      S.phase = "roll"; // rollBtn 会因非人类回合自动禁用，doRoll 入口要求 phase === 'roll'
-      renderAll();
-      saveStable(extraRoll);
-      await sleep((extraRoll ? 650 : 520) / SPEED);
-      if (tok !== gameToken || !S || S.phase === "over") return;
-      doRoll();
+      maybeScheduleAuto();
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
-  async function doRoll() {
-    if (!S || (S.phase !== "roll")) return;
-    const tok = gameToken;
-    const cp = S.players[S.turnIdx];
-    S.phase = "moving";
-    legalCache = [];
-    S.movingKey = null;
+  function activePlayer() { return S.players[S.turnIdx]; }
+  function activeColor() { return activePlayer().color; }
 
-    // 骰子滚动动画
-    const dieEl = $("die");
-    dieEl.classList.add("rolling");
-    renderControls();
-    const t0 = performance.now();
-    const rollDur = 420 / SPEED;
-    while (performance.now() - t0 < rollDur) {
-      if (tok !== gameToken) return;
-      renderDie(1 + Math.floor(Math.random() * 6), true);
-      tone(200 + Math.random() * 120, 0.03, "square", 0.018);
-      await sleep(50);
-    }
-    dieEl.classList.remove("rolling");
+  // ==================== 绘制棋盘 ====================
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs = {}, parent = null) {
+    const n = document.createElementNS(SVGNS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
 
-    const d = 1 + Math.floor(Math.random() * 6);
-    S.dice = d;
-    renderDie(d, true);
-    if (d === 6) { S.consecSix++; sfx.six(); } else S.consecSix = 0;
+  function buildBoardStatic() {
+    const svg = $('boardSvg');
+    svg.innerHTML = `
+      <defs>
+        <filter id="pShadow" x="-40%" y="-40%" width="180%" height="180%">
+          <feDropShadow dx="0" dy="0.9" stdDeviation="0.7" flood-color="#1e1a14" flood-opacity="0.28"/>
+        </filter>
+        <g id="planeIcon">
+          <path d="M7.2 0 L2.4 -1.5 L-1.4 -6.6 L-3.2 -6.6 L-2.1 -1.5 L-5.4 -1.5 L-6.7 -3.1 L-7.7 -3.1 L-7 0 L-7.7 3.1 L-6.7 3.1 L-5.4 1.5 L-2.1 1.5 L-3.2 6.6 L-1.4 6.6 L2.4 1.5 Z" />
+        </g>
+        <path id="checkIcon" d="M-3.8 0.3 L-1.1 3 L3.9 -2.7" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+      </defs>
+    `;
 
-    if (S.consecSix >= 3) {
-      addLog(`${cp.name} 连续三次掷出 6，本轮被迫休整！`, cp.color);
-      toast("连续三次 6！原地休整换人");
-      renderAll();
-      await sleep(1000 / SPEED);
-      if (tok !== gameToken || !S || S.phase === "over") return;
-      nextPlayerTurn();
-      return;
-    }
-
-    const legal = legalMoves(cp.color, d);
-    renderAll();
-    if (!legal.length) {
-      addLog(`${cp.name} 掷出 ${d} 点，没有可移动的飞机`, cp.color);
-      renderAll();
-      await sleep(850 / SPEED);
-      if (tok !== gameToken || !S || S.phase === "over") return;
-      nextPlayerTurn();
-      return;
+    for (const c of ORDER) {
+      const [bx, by] = BASE_POS[c];
+      const g = el('g', {}, svg);
+      el('rect', { x: bx - 13.5, y: by - 13.5, width: 27, height: 27, rx: 5, fill: COLOR_SOFT[c], stroke: COLOR_HEX[c], 'stroke-width': 2.2 }, g);
+      for (let i = 0; i < 4; i++) {
+        const p = coordOf(c, -1, i);
+        el('circle', { cx: p.x, cy: p.y, r: 4.9, fill: '#fff', stroke: COLOR_HEX[c], 'stroke-width': 1.1, 'stroke-opacity': 0.7 }, g);
+      }
     }
 
-    if (cp.isHuman) {
-      legalCache = legal;
-      S.phase = "select";
-      renderAll();
-      if (legal.length === 1) {
-        $("rollHint").textContent = `掷出 ${d} 点，唯一可走的飞机即将出发…`;
-        await sleep(520 / SPEED);
-        if (tok !== gameToken || !S || S.phase !== "select") return;
-        executeMove(legal[0], d);
+    for (let i = 0; i < 52; i++) {
+      const [x, y, shape, cnum] = RING_RAW[i];
+      const col = COLOR_HEX[NUM2KEY[cnum]];
+      if (shape === 'vr' || shape === 'hr') {
+        const w = shape === 'hr' ? 14.4 : 10.8;
+        const h = shape === 'vr' ? 14.4 : 10.8;
+        el('rect', { x: x - w/2, y: y - h/2, width: w, height: h, rx: 1.8, fill: col }, svg);
       } else {
-        $("rollHint").textContent = `掷出 ${d} 点，点击发光的飞机或下方编号出棋`;
+        el('path', { d: TRI_D[shape], transform: `translate(${x},${y})`, fill: col }, svg);
       }
-    } else {
-      await sleep(520 / SPEED);
-      if (tok !== gameToken || !S || S.phase === "over") return;
-      executeMove(aiPickMove(legal), d);
+    }
+
+    for (const c of ORDER) {
+      const [lx, ly] = LAUNCH_POS[c];
+      const g = el('g', {}, svg);
+      el('rect', { x: lx - 5.6, y: ly - 5.6, width: 11.2, height: 11.2, rx: 2.2, fill: '#fff', stroke: COLOR_HEX[c], 'stroke-width': 1.7 }, g);
+      const t = el('text', { x: lx, y: ly + 1.4, 'text-anchor': 'middle', 'font-size': '4', 'font-weight': '800', fill: COLOR_HEX[c] }, g);
+      t.textContent = '起飞';
+    }
+
+    for (const c of ORDER) {
+      for (let s = 0; s < 5; s++) {
+        const [x, y] = RUNWAYS[c][s];
+        const w = (c === 'red' || c === 'blue') ? 11.4 : 9.6;
+        const h = (c === 'red' || c === 'blue') ? 9.6 : 11.4;
+        el('rect', { x: x - w/2, y: y - h/2, width: w, height: h, rx: 1.8, fill: COLOR_HEX[c], opacity: s === 2 ? 0.75 : 0.94 }, svg);
+      }
+    }
+
+    for (const c of ORDER) {
+      const fl = FLIGHTS[c];
+      const dx = fl.to[0] - fl.from[0], dy = fl.to[1] - fl.from[1];
+      const len = Math.hypot(dx, dy);
+      const ux = dx / len, uy = dy / len;
+      const sx = fl.from[0] + ux * 7.5, sy = fl.from[1] + uy * 7.5;
+      const ex = fl.to[0] - ux * 7.5, ey = fl.to[1] - uy * 7.5;
+      el('line', { x1: sx, y1: sy, x2: ex, y2: ey, stroke: COLOR_HEX[c], 'stroke-width': 1.5, 'stroke-dasharray': '3.2 2.4', opacity: 0.85, 'stroke-linecap': 'round' }, svg);
+      for (const t of [0.36, 0.64]) {
+        const ax = sx + (ex - sx) * t, ay = sy + (ey - sy) * t;
+        const deg = Math.atan2(uy, ux) * 180 / Math.PI;
+        const ag = el('g', { transform: `translate(${ax},${ay}) rotate(${deg})` }, svg);
+        el('circle', { r: 3.2, fill: '#fdfbf6' }, ag);
+        el('path', { d: 'M -2.2 -2.2 L 1.8 0 L -2.2 2.2', fill: 'none', stroke: COLOR_HEX[c], 'stroke-width': 1.3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, ag);
+      }
+    }
+
+    for (const c of ORDER) {
+      el('polygon', { points: HOME_TRI[c], fill: COLOR_HEX[c], stroke: '#fdfbf6', 'stroke-width': 0.9 }, svg);
+    }
+    el('circle', { cx: 0, cy: 0, r: 2.1, fill: '#fdfbf6' }, svg);
+
+    trailLayer = el('g', { id: 'trailLayer', 'pointer-events': 'none' }, svg);
+    pieceLayer = el('g', { id: 'pieceLayer' }, svg);
+    floatLayer = el('g', { id: 'floatLayer', 'pointer-events': 'none' }, svg);
+  }
+
+  function pieceXY(color, idx, pos) {
+    if (pos === TRACK_END) {
+      const p = coordOf(color, -1, idx);
+      return { x: p.x, y: p.y, angle: 0, scale: 0.92 };
+    }
+    const base = coordOf(color, pos, idx);
+    if (pos >= 0 && pos < TRACK_END && S) {
+      const key = cellKey(color, pos);
+      if (key) {
+        const same = piecesOnCell(S.pieces, key).filter(p => p.color === color);
+        if (same.length >= 2) {
+          const sorted = same.slice().sort((a, b) => a.idx - b.idx);
+          const k = Math.max(0, sorted.findIndex(p => p.idx === idx));
+          const offs = [[-2.8, -2.5], [2.8, 2.5], [2.8, -2.5], [-2.8, 2.5]];
+          const o = offs[k % 4];
+          return { x: base.x + o[0], y: base.y + o[1], angle: DIR_ANGLE[color][pos] || 0, scale: 0.8 };
+        }
+      }
+    }
+    return { x: base.x, y: base.y, angle: DIR_ANGLE[color][pos] || 0, scale: 1 };
+  }
+
+  function buildPiecesDOM() {
+    if (!pieceLayer) return;
+    pieceLayer.innerHTML = '';
+    pieceEls = {};
+    const drawOrder = ORDER.slice();
+    drawOrder.splice(drawOrder.indexOf(activeColor()), 1);
+    drawOrder.push(activeColor());
+
+    for (const color of drawOrder) {
+      if (!S.pieces[color]) continue;
+      for (let i = 0; i < 4; i++) {
+        const pos = S.pieces[color][i];
+        const xy = pieceXY(color, i, pos);
+        const g = el('g', { class: 'pc-piece', 'data-color': color, 'data-idx': i }, pieceLayer);
+        el('circle', { r: 8.8, fill: 'transparent' }, g);
+        el('circle', { class: 'halo', r: 7.8, fill: 'none', stroke: '#fff', 'stroke-width': 1.8 }, g);
+        const body = el('g', { class: 'piece-body', filter: 'url(#pShadow)' }, g);
+        body.style.transform = `scale(${xy.scale || 1})`;
+        el('circle', { r: 5.6, fill: '#fff' }, body);
+        el('circle', { class: 'inner-c', r: 4.85, fill: COLOR_HEX[color] }, body);
+        const ig = el('g', { class: 'plane-rot', transform: pos === TRACK_END ? 'scale(1)' : `rotate(${xy.angle}) scale(0.66)` }, body);
+        const useEl = el('use', { class: 'piece-icon', href: pos === TRACK_END ? '#checkIcon' : '#planeIcon', fill: '#fff' }, ig);
+        void useEl;
+        g.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          onPieceClick(color, i);
+        });
+        pieceEls[color + ':' + i] = g;
+        g.style.transitionDuration = '0s';
+        setPieceTransform(color, i, xy.x, xy.y);
+      }
     }
   }
 
-  async function executeMove(mv, d) {
-    if (!S || !mv) return;
-    const tok = gameToken;
-    S.phase = "moving";
-    legalCache = [];
-    const cp = S.players[S.turnIdx];
-    const key = mv.color + ":" + mv.idx;
-    S.movingKey = key;
-    renderAll();
+  function setPieceTransform(color, idx, x, y) {
+    const g = pieceEls[color + ':' + idx];
+    if (g) g.setAttribute('transform', `translate(${x.toFixed(2)},${y.toFixed(2)})`);
+  }
 
-    // 1. 骰子步进（含终点折返路径逐步演示）
-    const steps = [];
-    if (mv.takeoff) {
-      steps.push(0);
-    } else {
-      let p = mv.from;
-      const end = mv.raw;
-      if (end <= 56) {
-        for (let i = p + 1; i <= end; i++) steps.push(i);
-      } else {
-        for (let i = p + 1; i <= 56; i++) steps.push(i);
-        for (let i = 55; i >= mv.to; i--) steps.push(i);
+  function refreshPiecesDOM() {
+    if (!S) return;
+    const orderCols = ORDER.filter(c => c !== activeColor());
+    orderCols.push(activeColor());
+
+    for (const color of orderCols) {
+      if (!S.pieces[color] || !pieceEls[color + ':0']) continue;
+      for (let i = 0; i < 4; i++) {
+        const g = pieceEls[color + ':' + i];
+        if (!g) continue;
+        pieceLayer.appendChild(g);
+        const pos = S.pieces[color][i];
+        const xy = pieceXY(color, i, pos);
+        g.style.transitionDuration = '0.16s';
+        setPieceTransform(color, i, xy.x, xy.y);
+        const rot = g.querySelector('.plane-rot');
+        if (rot) rot.setAttribute('transform', pos === TRACK_END ? 'scale(1)' : `rotate(${xy.angle}) scale(0.66)`);
+        const iconUse = g.querySelector('.piece-icon');
+        if (iconUse) iconUse.setAttribute('href', pos === TRACK_END ? '#checkIcon' : '#planeIcon');
+        const body = g.querySelector('.piece-body');
+        if (body) body.style.transform = `scale(${xy.scale || 1})`;
       }
     }
-    for (const sp of steps) {
-      if (tok !== gameToken || !S) return;
-      const prevP = S.pieces[mv.color][mv.idx];
-      S.pieces[mv.color][mv.idx] = sp;
-      updateFacing(mv.color, mv.idx, prevP, sp);
-      sfx.step();
-      syncPieces({ instantStep: false });
-      renderStatusOnly();
-      await sleep((mv.takeoff ? 220 : 145) / SPEED);
-    }
-    if (tok !== gameToken || !S) return;
+    applyMovableHighlights();
+  }
 
-    // 2. 飞行或同色跳跃
-    if (mv.flightTo != null) {
-      sfx.flight();
-      addLog(`${cp.name} 搭乘 ✈ 跨海航飞，直飞对岸！`, mv.color);
-      const fromProg = mv.to, toProg = mv.flightTo;
-      updateFacing(mv.color, mv.idx, fromProg, toProg);
-      S.pieces[mv.color][mv.idx] = toProg;
-      // 直线飞行动画（CSS transition 拉长）
-      syncPieces({ flightMs: Math.round(720 / SPEED) });
-      await sleep(780 / SPEED);
-      if (tok !== gameToken || !S) return;
-    } else if (mv.jumpTo != null) {
-      sfx.jump();
-      addLog(`${cp.name} 踩中同色格，向前跳跃 4 格！`, mv.color);
-      updateFacing(mv.color, mv.idx, mv.to, mv.jumpTo);
-      S.pieces[mv.color][mv.idx] = mv.jumpTo;
-      syncPieces({ flightMs: Math.round(360 / SPEED) });
-      await sleep(420 / SPEED);
-      if (tok !== gameToken || !S) return;
-    }
-
-    // 3. 撞机结算
-    let capturedCount = 0;
-    for (const c of mv.captures) {
-      // 确认对手当前仍在目标环格（防御性检查）
-      if (S.pieces[c.color][c.idx] === c.fromProg) {
-        S.pieces[c.color][c.idx] = -1;
-        capturedCount++;
-        const oppP = S.players.find(p => p.color === c.color);
-        if (oppP) addLog(`${cp.name} 撞落了 ${oppP.name} 的一架飞机，送回机库！`, mv.color);
-      }
-    }
-    if (capturedCount) {
-      sfx.capture();
-      toast(`撞机！击落 ${capturedCount} 架敌机`);
-    }
-
-    // 4. 终点
-    if (mv.homeReached) {
-      sfx.home();
-      addLog(`${cp.name} 一架飞机抵达终点！（已到达 ${S.pieces[mv.color].filter(x => x === 56).length}/4）`, mv.color);
-    }
-    if (mv.takeoff) {
-      sfx.takeoff();
-      addLog(`${cp.name} 掷出 6 点，一架飞机顺利起飞！`, mv.color);
-    } else if (!mv.homeReached && !mv.flightTo && mv.jumpTo == null) {
-      addLog(`${cp.name} 移动 ${d} 格${mv.bounce ? "（到终点折返）" : ""}`, mv.color);
-    }
-
-    S.movingKey = null;
-    syncPieces({ noTransition: false });
-    renderAll();
-
-    // 胜利检查
-    if (S.pieces[mv.color].every(x => x === 56)) {
-      finishGame(mv.color);
-      return;
-    }
-
-    await sleep(260 / SPEED);
-    if (tok !== gameToken || !S || S.phase === "over") return;
-
-    const extra = (d === 6 || mv.homeReached);
-    if (extra) {
-      S.consecSix = (d === 6) ? S.consecSix : S.consecSix; // d===6 已累加；到达终点不清零非6连掷
-      beginTurn(true);
-    } else {
-      nextPlayerTurn();
+  function applyMovableHighlights() {
+    for (const key in pieceEls) {
+      const g = pieceEls[key];
+      const [c, iStr] = key.split(':');
+      const i = Number(iStr);
+      const ok = S && S.phase === 'picking' && activeColor() === c && legalNow.includes(i);
+      g.classList.toggle('movable', !!ok);
     }
   }
 
-  function nextPlayerTurn() {
-    if (!S || S.phase === "over") return;
-    S.consecSix = 0;
-    S.turnIdx = (S.turnIdx + 1) % S.players.length;
-    beginTurn(false);
-  }
-
-  function finishGame(winColor) {
-    S.phase = "over";
-    S.winner = winColor;
-    legalCache = [];
-    try { localStorage.removeItem(SAVE_KEY); } catch {}
-    const st = getStats(); st.games++;
-    if (winColor === "red") st.wins++;
-    saveStats(st);
-    const wc = COLOR_DEF[winColor];
-    $("overSeal").style.background = wc.hex;
-    $("overSeal").textContent = winColor === "red" ? "胜" : "负";
-    $("overTitle").textContent = winColor === "red" ? "凯旋而归！" : `${wc.label}率先抵达终点`;
-    const wp = S.players.find(p => p.color === winColor);
-    $("overSub").textContent = `${wp ? wp.name : wc.label} 的四架飞机已全部安全降落中央终点`;
-    if (winColor === "red") sfx.win();
-    renderAll();
-
-    // 排名：先按终点架数，再按总航程
-    const ranked = S.players.map(p => {
-      const arr = S.pieces[p.color];
-      const homeN = arr.filter(x => x === 56).length;
-      const totalProg = arr.reduce((s, x) => s + (x === -1 ? 0 : x === 56 ? 60 : x), 0);
-      return { p, homeN, totalProg };
-    }).sort((a, b) => (b.homeN - a.homeN) || (b.totalProg - a.totalProg));
-    $("standings").innerHTML = ranked.map((r, i) => `
-      <div class="standing-row ${i === 0 ? "first" : ""}" style="text-align:left;">
-        <span class="rank-no">${i + 1}</span>
-        <span class="pcard-badge" style="width:30px;height:30px;font-size:13px;background:${COLOR_DEF[r.p.color].hex}">${COLOR_DEF[r.p.color].name}</span>
-        <div style="flex:1;min-width:0;">
-          <div style="font-weight:700;font-size:14px;">${esc(r.p.name)}${r.p.isHuman ? ' <span class="tag me">你</span>' : ""}</div>
-          <div style="font-size:12px;color:var(--ink-2);">抵达终点 ${r.homeN}/4 架</div>
+  function renderSide() {
+    const pb = $('playersBox');
+    pb.innerHTML = S.players.map((p, i) => {
+      const pieces = S.pieces[p.color] || [];
+      const done = pieces.filter(x => x === TRACK_END).length;
+      const isTurn = i === S.turnIdx && S.phase !== 'over';
+      const kills = S.kills[p.color] || 0;
+      const dots = [0,1,2,3].map(k => `<i class="${k < done ? 'done' : ''}"></i>`).join('');
+      return `<div class="p-row ${isTurn ? 'turn' : ''}" style="color:${COLOR_HEX[p.color]}">
+        <span class="p-dot" style="background:${COLOR_HEX[p.color]}"></span>
+        <div class="p-info">
+          <div class="p-name" style="color:var(--ink)">${escapeHtml(p.name)}</div>
+          <div class="p-sub"><span class="p-planes">${dots}</span><span>${done}/4${kills ? ' · 击落 ' + kills : ''}</span></div>
         </div>
-      </div>`).join("");
-    setTimeout(() => { if (S && S.phase === "over") openModal("overModal"); }, 450 / SPEED);
-  }
+      </div>`;
+    }).join('');
 
-  // ---------- 日志与渲染 ----------
-  function addLog(text, color) {
-    if (!S) return;
-    S.logs.unshift({ text, color: color || "red" });
-    if (S.logs.length > 40) S.logs.length = 40;
-  }
+    renderDice(S.dice || S.lastRoll || 6);
+    $('statusLine').textContent = S.msg || '';
+    $('subLine').textContent = S.sub || '';
 
-  const DIE_PIPS = {
-    1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9]
-  };
-  function renderDie(val, active) {
-    const cells = DIE_PIPS[val] || DIE_PIPS[6];
-    let html = "";
-    for (let i = 1; i <= 9; i++) {
-      html += cells.includes(i) ? `<div class="pip ${val === 1 || val === 4 ? "red-pip" : ""}" style="${!active ? "opacity:.5" : ""}"></div>` : `<div></div>`;
+    const humanTurn = isHumanTurnToRoll();
+    $('rollBtn').disabled = !humanTurn;
+    $('diceFace').classList.toggle('clickable', humanTurn);
+
+    const pickBar = $('pickBar');
+    if (S.phase === 'picking' && activePlayer().isHuman && legalNow.length > 1) {
+      pickBar.style.display = 'flex';
+      pickBar.innerHTML = legalNow.map((idx) => {
+        const p = S.pieces[activeColor()][idx];
+        const label = p === -1 ? '起飞' : (p === 0 ? '起飞点' : (p >= 51 ? '跑道' : (p + '格')));
+        return `<button class="pick-btn" data-pick="${idx}">${idx + 1} 号<small>${label}</small></button>`;
+      }).join('');
+      pickBar.querySelectorAll('button').forEach(b => {
+        b.onclick = () => humanChoosePiece(Number(b.dataset.pick));
+      });
+    } else {
+      pickBar.style.display = 'none';
     }
-    $("die").innerHTML = html;
   }
 
-  function renderStatusOnly() {
-    if (!S) return;
-    const cp = S.players[S.turnIdx];
-    const cd = COLOR_DEF[cp.color];
-    $("statusText").innerHTML = `<span class="dot" style="background:${cd.hex}"></span>${esc(cp.name)}（${cd.name}方）行动中…`;
-    $("statusMeta").textContent = S.dice ? `当前点数：${S.dice}` : "";
-  }
-
-  function renderControls() {
-    if (!S) return;
-    const cp = S.players[S.turnIdx];
-    const canRoll = cp.isHuman && S.phase === "roll";
-    $("rollBtn").disabled = !canRoll;
-    $("rollHint").textContent = cp.isHuman
-      ? (S.phase === "roll" ? "点击按钮或按空格键掷骰" : S.phase === "select" ? `掷出 ${S.dice} 点，请选择要移动的飞机` : S.phase === "over" ? "对局结束" : "飞机移动中…")
-      : `${cp.name}（AI）思考掷骰中…`;
-    $("sixTag").textContent = S.consecSix >= 2 ? `连 6 × ${S.consecSix}` : (S.dice === 6 ? "六点奖再掷" : "");
+  function renderDice(v) {
+    const face = $('diceFace');
+    if (face.classList.contains('rolling')) return;
+    const map = {
+      1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]
+    };
+    const active = map[v] || map[6];
+    let html = '';
+    for (let i = 0; i < 9; i++) {
+      if (active.includes(i)) html += `<span class="pip ${v === 1 || v === 4 ? 'red' : ''}" style="grid-column:${(i % 3) + 1};grid-row:${Math.floor(i / 3) + 1}"></span>`;
+      else html += '<span></span>';
+    }
+    face.innerHTML = html;
   }
 
   function renderAll() {
-    renderDie(S.dice || 6, !!S.dice);
-    renderControls();
-    syncPieces();
+    renderSide();
+    refreshPiecesDOM();
+  }
 
-    // 状态条
-    const cp = S.players[S.turnIdx];
-    const cd = COLOR_DEF[cp.color];
-    if (S.phase === "over") {
-      const wc = COLOR_DEF[S.winner];
-      $("statusText").innerHTML = `<span class="dot" style="background:${wc.hex}"></span>${wc.label}获胜，对局结束`;
-      $("statusMeta").textContent = "点击「新一局」再来一盘";
-    } else if (S.phase === "select" && cp.isHuman) {
-      $("statusText").innerHTML = `<span class="dot" style="background:${cd.hex}"></span>${esc(cp.name)}：请选择发光的飞机出棋`;
-      $("statusMeta").textContent = `点数 ${S.dice} · 可选 ${legalCache.length} 架`;
-    } else {
-      renderStatusOnly();
-      if (cp.isHuman && S.phase === "roll") $("statusText").innerHTML = `<span class="dot" style="background:${cd.hex}"></span>轮到 ${esc(cp.name)}，请掷骰子`;
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+  }
+
+  function floatText(x, y, text, color = '#e2483d', dur = 950) {
+    if (!floatLayer) return;
+    const t = el('text', { x, y, 'text-anchor': 'middle', 'font-size': '5.8', class: 'float-txt', fill: color }, floatLayer);
+    t.textContent = text;
+    if (t.animate) {
+      t.animate([
+        { transform: 'translateY(0px)', opacity: 1 },
+        { transform: 'translateY(-10px)', opacity: 0 }
+      ], { duration: dur, easing: 'ease-out' });
+    }
+    setTimeout(() => { try { t.remove(); } catch (_) {} }, dur + 60);
+  }
+
+  function drawTrail(points, color, dur = 900) {
+    if (!trailLayer || points.length < 2) return;
+    const d = points.map((p, i) => (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join(' ');
+    const path = el('path', { d, fill: 'none', stroke: color, 'stroke-width': 2.4, 'stroke-linecap': 'round', opacity: 0.75 }, trailLayer);
+    let len = 100;
+    try { if (path.getTotalLength) len = path.getTotalLength(); } catch (_) {}
+    path.style.strokeDasharray = String(len);
+    path.style.strokeDashoffset = String(len);
+    if (path.animate) {
+      path.animate([{ strokeDashoffset: len, opacity: 0.85 }, { strokeDashoffset: 0, opacity: 0.85 }], { duration: dur * 0.72, easing: 'ease-out', fill: 'forwards' });
+    }
+    setTimeout(() => {
+      if (path.animate) path.animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 300, fill: 'forwards' });
+      setTimeout(() => { try { path.remove(); } catch (_) {} }, 330);
+    }, dur * 0.72);
+  }
+
+  // ==================== 回合流程 ====================
+  function isHumanTurnToRoll() {
+    if (!S || S.phase !== 'rolling') return false;
+    const p = activePlayer();
+    return p.isHuman;
+  }
+
+  function setRollingFace(durationMs, finalVal) {
+    const face = $('diceFace');
+    face.classList.add('rolling');
+    sfx.roll();
+    const iv = setInterval(() => {
+      renderDice(1 + Math.floor(Math.random() * 6));
+    }, 70);
+    return new Promise(resolve => {
+      setTimeout(() => {
+        clearInterval(iv);
+        face.classList.remove('rolling');
+        renderDice(finalVal);
+        resolve();
+      }, Math.max(60, durationMs));
+    });
+  }
+
+  async function doRoll(forcedValue = null) {
+    if (!S || S.phase !== 'rolling') return;
+    const tok = gameToken;
+    S.phase = 'moving';
+    renderAll();
+    const p = activePlayer();
+    const dice = forcedValue || (1 + Math.floor(Math.random() * 6));
+    S.lastRoll = dice;
+    await setRollingFace(560 / SPEED, dice);
+    if (tok !== gameToken) return;
+
+    S.dice = dice;
+    S.sixRun = dice === 6 ? (S.sixRun || 0) + 1 : 0;
+    if (dice === 6 && S.sixRun >= 3) {
+      if (S.rules.sixPunish) {
+        const list = [];
+        S.pieces[p.color].forEach((pos, i) => {
+          if (pos !== TRACK_END) { list.push({ color: p.color, idx: i, pos }); S.pieces[p.color][i] = -1; }
+        });
+        S.sub = '连掷三个 6，未到家飞机全部回机库';
+        S.msg = p.name + ' 掷出 6 · 三连 6 惩罚';
+        sfx.kill();
+        if (list.length) {
+          await playKillVisual(list, '三连 6 回库！');
+          if (tok !== gameToken) return;
+        }
+      } else {
+        S.sub = '连掷三个 6，本次不再连投';
+        S.msg = p.name + ' 掷出 6';
+      }
+      S.phase = 'moving';
+      renderAll();
+      await sleep(650 / SPEED);
+      if (tok !== gameToken) return;
+      nextTurn();
+      return;
     }
 
-    // 选择 chips（方便移动端精准点选）
-    const chips = $("pickChips");
-    if (S.phase === "select" && cp.isHuman && legalCache.length > 1) {
-      chips.innerHTML = legalCache.map(m => {
-        const desc = m.takeoff ? "起飞" : `移至 ${m.finalProg === 56 ? "终点" : "第" + (m.finalProg + 1) + "格"}${m.captures.length ? "·撞" + m.captures.length : ""}`;
-        return `<button class="chip" data-pidx="${m.idx}"><span class="dot" style="background:${cd.hex};width:9px;height:9px;"></span>机 ${m.idx + 1} · ${desc}</button>`;
-      }).join("");
-      chips.querySelectorAll(".chip").forEach(b => {
-        b.onclick = () => { const idx = Number(b.dataset.pidx); const mv = legalCache.find(m => m.idx === idx); if (mv) executeMove(mv, S.dice); };
-      });
-    } else chips.innerHTML = "";
+    const moves = legalMoves(S.pieces, p.color, dice, S.rules);
+    if (!moves.length) {
+      S.msg = p.name + ' 掷出 ' + dice;
+      S.sub = '没有可动的飞机';
+      renderSide();
+      await sleep(620 / SPEED);
+      if (tok !== gameToken) return;
+      if (dice === 6) {
+        S.phase = 'rolling';
+        S.msg = p.name + ' · 6 点再掷一次';
+        saveGame();
+        renderAll();
+        maybeScheduleAuto();
+      } else {
+        nextTurn();
+      }
+      return;
+    }
 
-    // 玩家卡片
-    $("playerCards").innerHTML = S.players.map((p, idx) => {
-      const d = COLOR_DEF[p.color];
-      const arr = S.pieces[p.color];
-      const homeN = arr.filter(x => x === 56).length;
-      const activeN = arr.filter(x => x >= 0 && x < 56).length;
-      const hangarN = arr.filter(x => x === -1).length;
-      const pips = arr.map(v => `<span class="ppip ${v === 56 ? "home" : v !== -1 ? "on" : ""}" style="--c:${d.hex}"></span>`).join("");
-      let meta = `途中 ${activeN} · 机库 ${hangarN} · 到家 ${homeN}`;
-      if (S.phase === "over") meta = p.color === S.winner ? "🏆 率先全部抵达！" : `到家 ${homeN}/4 架`;
-      return `<div class="pcard-row ${idx === S.turnIdx && S.phase !== "over" ? "active" : ""}" style="--c:${d.hex}">
-        <div class="pcard-badge" style="background:${d.hex}">${d.name}</div>
-        <div class="pcard-body">
-          <div class="pcard-name">${esc(p.name)}${p.isHuman ? '<span class="tag me">你</span>' : '<span class="tag">AI</span>'}</div>
-          <div class="plane-pips">${pips}</div>
-          <div class="pcard-meta">${meta}</div>
-        </div>
-      </div>`;
-    }).join("");
+    S.msg = p.name + ' 掷出 ' + dice;
+    S.sub = '';
+    S.phase = 'picking';
+    legalNow = moves;
+    renderAll();
 
-    // 日志
-    $("logList").innerHTML = S.logs.slice(0, 12).map(l => {
-      const c = COLOR_DEF[l.color] || COLOR_DEF.red;
-      return `<div class="log-item"><span class="log-dot" style="background:${c.hex}"></span><span>${esc(l.text)}</span></div>`;
-    }).join("");
+    if (!p.isHuman) {
+      await sleep(480 / SPEED);
+      if (tok !== gameToken || S.phase !== 'picking') return;
+      const choice = chooseAiMove(S.pieces, p.color, dice, S.rules);
+      executeMove(p.color, choice, dice);
+    } else if (moves.length === 1) {
+      await sleep(400 / SPEED);
+      if (tok !== gameToken || S.phase !== 'picking') return;
+      executeMove(p.color, moves[0], dice);
+    }
+  }
 
-    const st = getStats();
-    $("statsText").textContent = `战绩 ${st.wins}胜 / ${st.games}局`;
-    $("soundBtn").textContent = soundOn ? "音效：开" : "音效：关";
+  function humanChoosePiece(idx) {
+    if (!S || S.phase !== 'picking' || !activePlayer().isHuman) return;
+    if (!legalNow.includes(idx)) return;
+    executeMove(activeColor(), idx, S.dice);
   }
 
   function onPieceClick(color, idx) {
-    if (!S || S.phase !== "select") return;
-    const mv = legalCache.find(m => m.color === color && m.idx === idx);
-    if (mv) executeMove(mv, S.dice);
+    if (!S || S.phase !== 'picking' || !activePlayer().isHuman) return;
+    if (color !== activeColor() || !legalNow.includes(idx)) return;
+    humanChoosePiece(idx);
   }
 
-  function syncHumanName() {
-    if (!S) return;
-    for (const p of S.players) if (p.isHuman) p.name = humanName();
+  async function executeMove(color, idx, dice) {
+    if (!S || S.phase !== 'picking') return;
+    const tok = gameToken;
+    S.phase = 'moving';
+    legalNow = [];
+    renderAll();
+
+    const res = computeMove(S.pieces, color, idx, dice, S.rules);
+    if (!res.ok) {
+      S.phase = 'picking';
+      legalNow = legalMoves(S.pieces, color, dice, S.rules);
+      renderAll();
+      return;
+    }
+
+    await playTimeline(res, color, idx);
+    if (tok !== gameToken) return;
+
+    S.pieces = res.afterPieces;
+    if (res.summary.kills) S.kills[color] = (S.kills[color] || 0) + res.summary.kills;
+    refreshPiecesDOM();
+
+    const pName = S.players.find(p => p.color === color)?.name || color;
+
+    if (res.summary.won) {
+      renderSide();
+      finishGame(color);
+      return;
+    }
+
+    if (res.summary.flew) S.sub = res.summary.jumped && !res.summary.crossBlocked ? '沿虚线飞行并跳格！' : '沿虚线直飞！';
+    else if (res.summary.selfKilled) S.sub = '撞上叠机回机库';
+    else if (res.summary.kills > 0) S.sub = '击落了 ' + res.summary.kills + ' 架敌机';
+    else if (res.summary.bounced) S.sub = '折返退回';
+    else if (res.summary.crossBlocked) S.sub = '航线受阻绕行';
+    else S.sub = '';
+
+    if (dice === 6) {
+      S.phase = 'rolling';
+      S.dice = null;
+      S.msg = pName + ' 掷出 6 · 再掷一次';
+      saveGame();
+      renderAll();
+      await sleep(380 / SPEED);
+      if (tok !== gameToken) return;
+      maybeScheduleAuto();
+    } else {
+      nextTurn();
+    }
   }
 
-  // ---------- 弹窗 ----------
-  function openModal(id) { $(id).classList.add("show"); }
-  function closeModal(id) { $(id).classList.remove("show"); }
-
-  function refreshSetupAuthUI() {
-    const bound = accountBound();
-    const input = $("playerNameInput");
-    input.value = humanName();
-    input.readOnly = bound;
-    $("nameHint").innerHTML = bound
-      ? `已连接主站账号，游戏内将使用你的主站用户名 <b>${esc(humanName())}</b>`
-      : `当前未登录主站账号，可临时使用昵称；点击右上角「登录 / 注册」即可与主站互通昵称`;
-  }
-
-  function openSetupModal() {
-    refreshSetupAuthUI();
-    updateColorDesc();
-    $("setupCancel").style.display = hasLiveGame ? "" : "none";
-    openModal("setupModal");
-  }
-
-  function updateColorDesc() {
-    document.querySelectorAll("#aiCountSeg .seg-btn").forEach(b => b.classList.toggle("sel", Number(b.dataset.n) === setupCfg.aiCount));
-    document.querySelectorAll("#firstSeg .seg-btn").forEach(b => b.classList.toggle("sel", b.dataset.f === setupCfg.first));
-    const desc = {
-      1: "对阵：红方（你） vs 黄方（对角交锋）",
-      2: "对阵：红方（你）、蓝方（阿蓝）、黄方（小满）",
-      3: "对阵：红方（你）、蓝方（阿蓝）、黄方（小满）、绿方（老周）",
+  async function playTimeline(res, color, idx) {
+    const g = pieceEls[color + ':' + idx];
+    const setXY = (x, y) => { if (g) { g.style.transitionDuration = '0s'; setPieceTransform(color, idx, x, y); } };
+    const setAngle = (ang) => {
+      const rot = g && g.querySelector('.plane-rot');
+      if (rot) rot.setAttribute('transform', `rotate(${ang}) scale(0.66)`);
     };
-    $("colorDesc").textContent = desc[setupCfg.aiCount];
+
+    for (const step of res.timeline) {
+      if (step.t === 'walk') {
+        for (const r of step.steps) {
+          const xy = stepCoordOf(color, r, idx);
+          const ang = DIR_ANGLE[color][Math.min(55, r)] || 0;
+          if (g) { g.style.transitionDuration = (80 / SPEED) + 'ms'; setPieceTransform(color, idx, xy.x, xy.y); setAngle(ang); }
+          sfx.step();
+          await sleep(98 / SPEED);
+        }
+      } else if (step.t === 'arc') {
+        const fromC = stepCoordOf(color, step.from, idx);
+        const toC = step.to === TRACK_END ? coordOf(color, -1, idx) : stepCoordOf(color, step.to, idx);
+        const dur = (step.kind === 'fly' ? 800 : step.kind === 'home' ? 520 : 380) / SPEED;
+        if (step.kind === 'fly') {
+          drawTrail([fromC, { x: 0, y: (fromC.y + toC.y) / 2 }, toC], COLOR_HEX[color], dur);
+          sfx.fly();
+        } else if (step.kind === 'takeoff') sfx.takeoff();
+        else sfx.jump();
+
+        const ang = Math.atan2(toC.y - fromC.y, toC.x - fromC.x) * 180 / Math.PI;
+        setAngle(ang);
+        const t0 = performance.now();
+        await new Promise(resolve => {
+          function frame(now) {
+            const t = Math.min(1, (now - t0) / Math.max(40, dur));
+            const ease = t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2;
+            const x = fromC.x + (toC.x - fromC.x) * ease;
+            const y = fromC.y + (toC.y - fromC.y) * ease - Math.sin(Math.PI * t) * (step.height || 0);
+            setXY(x, y);
+            if (t < 1) requestAnimationFrame(frame);
+            else resolve();
+          }
+          requestAnimationFrame(frame);
+        });
+      } else if (step.t === 'kill') {
+        sfx.kill();
+        const dur = 500 / SPEED, t0 = performance.now();
+        const items = step.list.map(v => ({
+          color: v.color, idx: v.idx,
+          startP: coordOf(v.color, v.pos, v.idx),
+          homeP: coordOf(v.color, -1, v.idx)
+        }));
+        const labelPos = items[0] ? items[0].startP : { x: 0, y: 0 };
+        await floatTextAsync(labelPos.x, labelPos.y - 7, step.label || '击落！', '#e2483d', Math.max(450, dur * 1.5), false);
+        await new Promise(resolve => {
+          function fr(now) {
+            const t = Math.min(1, (now - t0) / Math.max(40, dur));
+            const e = t * t;
+            for (const it of items) {
+              const x = it.startP.x + (it.homeP.x - it.startP.x) * e;
+              const y = it.startP.y + (it.homeP.y - it.startP.y) * e - Math.sin(Math.PI * t) * 14;
+              setPieceTransform(it.color, it.idx, x, y);
+            }
+            if (t < 1) requestAnimationFrame(fr); else resolve();
+          }
+          requestAnimationFrame(fr);
+        });
+      } else if (step.t === 'note') {
+        if (step.text) {
+          const isHome = step.text === '到家！';
+          const cp = isHome ? (() => { const p = coordOf(color, -1, idx); return { x: p.x, y: p.y - 8 }; })() : (() => { const p = stepCoordOf(color, Math.min(step.pos, 55), idx); return { x: p.x, y: p.y - 8 }; })();
+          if (isHome) sfx.home();
+          await floatTextAsync(cp.x, cp.y, step.text, COLOR_HEX[color], 950 / Math.max(0.5, Math.min(2, SPEED)), false);
+        }
+      }
+    }
+    await sleep(100 / SPEED);
   }
 
-  // ---------- 事件绑定 ----------
-  function bindEvents() {
-    $("rollBtn").onclick = () => { ac(); doRoll(); };
-    window.addEventListener("keydown", e => {
-      if (e.key === "Escape") {
-        ["rulesModal", "setupModal"].forEach(id => closeModal(id));
-        return;
-      }
-      if (e.code === "Space" && S && S.phase === "roll") {
-        const modalOpen = document.querySelector(".modal-mask.show");
-        if (!modalOpen) { e.preventDefault(); ac(); doRoll(); }
+  function floatTextAsync(x, y, text, color, dur) {
+    floatText(x, y, text, color, dur);
+    return Promise.resolve();
+  }
+
+  async function playKillVisual(list, label) {
+    sfx.kill();
+    for (const it of list) {
+      const fromP = coordOf(it.color, it.pos, it.idx), homeP = coordOf(it.color, -1, it.idx);
+      const dur = 520 / SPEED, t0 = performance.now();
+      await new Promise(resolve => {
+        function fr(now) {
+          const t = Math.min(1, (now - t0) / Math.max(40, dur));
+          for (const item of list) {
+            const fp = coordOf(item.color, item.pos, item.idx), hp = coordOf(item.color, -1, item.idx);
+            setPieceTransform(item.color, item.idx, fp.x + (hp.x - fp.x) * t, fp.y + (hp.y - fp.y) * t - Math.sin(Math.PI * t) * 12);
+          }
+          if (t < 1) requestAnimationFrame(fr); else resolve();
+        }
+        requestAnimationFrame(fr);
+      });
+      break;
+    }
+    if (list[0]) {
+      const cp = coordOf(list[0].color, list[0].pos, list[0].idx);
+      floatText(cp.x, cp.y - 8, label, '#e2483d', 1000);
+    }
+    refreshPiecesDOM();
+  }
+
+  function nextTurn() {
+    if (!S || S.phase === 'over') return;
+    S.sixRun = 0;
+    S.dice = null;
+    S.turnIdx = (S.turnIdx + 1) % S.players.length;
+    S.phase = 'rolling';
+    S.msg = '轮到 ' + activePlayer().name;
+    S.sub = '';
+    saveGame();
+    renderAll();
+    maybeScheduleAuto();
+  }
+
+  function finishGame(winnerColor) {
+    S.phase = 'over';
+    S.dice = null;
+    clearSave();
+
+    const scoreOf = (c) => S.pieces[c].reduce((a, p) => a + (p === TRACK_END ? 80 : p < 0 ? 0 : p), 0);
+    const ordered = S.players.slice().sort((a, b) => {
+      if (a.color === winnerColor) return -1;
+      if (b.color === winnerColor) return 1;
+      return scoreOf(b.color) - scoreOf(a.color);
+    });
+
+    const won = winnerColor === S.players[0].color;
+    const st = loadStats();
+    st.games++; if (won) st.wins++;
+    saveStats(st);
+
+    if (won) sfx.win(); else sfx.lose();
+    S.msg = won ? '你赢了！' : (S.players.find(p => p.color === winnerColor).name + ' 获胜');
+    S.sub = '';
+    renderAll();
+
+    $('overTitle').textContent = won ? '你赢了！' : (ordered[0].name + ' 获胜');
+    $('overTitle').style.color = won ? COLOR_HEX.red : 'var(--ink)';
+    $('overSub').textContent = `战绩：${st.wins} 胜 / ${st.games} 局`;
+    $('rankList').innerHTML = ordered.map((p, i) => {
+      const done = S.pieces[p.color].filter(x => x === TRACK_END).length;
+      return `<div class="rank-row">
+        <div class="rank-badge" style="background:${i === 0 ? COLOR_HEX[p.color] : '#f0ece2'};color:${i === 0 ? '#fff' : 'var(--ink)'}">${i + 1}</div>
+        <div class="rank-name">${escapeHtml(p.name)}${i === 0 ? ' · 冠军' : ''}</div>
+        <div style="font-size:12px;color:var(--muted)">到家 ${done}/4 · 击落 ${S.kills[p.color] || 0}</div>
+      </div>`;
+    }).join('');
+    const tok = gameToken;
+    setTimeout(() => { if (tok === gameToken && S && S.phase === 'over') openMask('overMask'); }, 900);
+  }
+
+  function maybeScheduleAuto() {
+    if (autoTimer) clearTimeout(autoTimer);
+    if (!S || S.phase !== 'rolling') return;
+    const p = activePlayer();
+    if (!p || p.isHuman) return;
+    const tok = gameToken;
+    autoTimer = setTimeout(() => {
+      if (tok !== gameToken || !S || S.phase !== 'rolling' || activePlayer().isHuman) return;
+      doRoll();
+    }, 520 / SPEED);
+  }
+
+  // ==================== 弹窗与设置交互 ====================
+  function openMask(id) { $(id).classList.add('show'); }
+  function closeMask(id) { $(id).classList.remove('show'); }
+
+  function syncOptUI() {
+    document.querySelectorAll('#optMask .seg').forEach(seg => {
+      const key = seg.dataset.opt;
+      let cur = S.rules[key];
+      if (key === 'sixPunish' || key === 'bounceEnd') cur = cur ? '1' : '0';
+      seg.querySelectorAll('button').forEach(b => {
+        b.classList.toggle('on', String(b.dataset.val) === String(cur));
+      });
+    });
+    const st = loadStats();
+    $('statsNote').textContent = `历史战绩：${st.wins} 胜 / 共 ${st.games} 局`;
+  }
+
+  function bindUI() {
+    $('rollBtn').onclick = () => { if (isHumanTurnToRoll()) doRoll(); };
+    $('diceFace').onclick = () => { if (isHumanTurnToRoll()) doRoll(); };
+    $('soundBtn').onclick = () => {
+      soundOn = !soundOn;
+      localStorage.setItem('fxq_sound', soundOn ? '1' : '0');
+      $('soundBtn').textContent = soundOn ? '音效：开' : '音效：关';
+      if (soundOn) tone(660, 0.08, 'sine', 0.06);
+    };
+    $('soundBtn').textContent = soundOn ? '音效：开' : '音效：关';
+
+    $('rulesBtn').onclick = () => openMask('rulesMask');
+    $('optBtn').onclick = () => { syncOptUI(); openMask('optMask'); };
+    $('restartBtn').onclick = () => {
+      if (confirm('重新开始一局？当前对局进度会清空。')) startGame({ rules: S.rules });
+    };
+    $('overAgainBtn').onclick = () => startGame({ rules: S.rules });
+
+    document.querySelectorAll('[data-close]').forEach(b => {
+      b.onclick = () => closeMask(b.dataset.close);
+    });
+    document.querySelectorAll('.mask').forEach(m => {
+      m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); });
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') document.querySelectorAll('.mask.show').forEach(m => m.classList.remove('show'));
+      if ((e.key === ' ' || e.key === 'Enter') && !document.querySelector('.mask.show') && isHumanTurnToRoll()) {
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+        e.preventDefault();
+        doRoll();
       }
     });
-    $("newBtn").onclick = () => openSetupModal();
-    $("setupCancel").onclick = () => { closeModal("setupModal"); };
-    $("startGameBtn").onclick = () => {
-      ac();
-      if (!accountBound()) {
-        const v = $("playerNameInput").value.trim().slice(0, 20);
-        if (v) { guestName = v; try { localStorage.setItem(GUEST_KEY, guestName); } catch {} }
-      }
-      startGame({ aiCount: setupCfg.aiCount, first: setupCfg.first });
-    };
-    document.querySelectorAll("#aiCountSeg .seg-btn").forEach(b => b.onclick = () => { setupCfg.aiCount = Number(b.dataset.n); updateColorDesc(); });
-    document.querySelectorAll("#firstSeg .seg-btn").forEach(b => b.onclick = () => { setupCfg.first = b.dataset.f; updateColorDesc(); });
 
-    $("rulesBtn").onclick = () => openModal("rulesModal");
-    $("rulesClose").onclick = () => closeModal("rulesModal");
-    $("rulesOk").onclick = () => closeModal("rulesModal");
-    $("rulesModal").addEventListener("click", e => { if (e.target === $("rulesModal")) closeModal("rulesModal"); });
-
-    $("overAgain").onclick = () => { closeModal("overModal"); openSetupModal(); };
-    $("soundBtn").onclick = () => {
-      soundOn = !soundOn;
-      try { localStorage.setItem(SOUND_KEY, soundOn ? "1" : "0"); } catch {}
-      $("soundBtn").textContent = soundOn ? "音效：开" : "音效：关";
-      if (soundOn) tone(660, 0.12, "sine", 0.06);
-    };
-    window.addEventListener("resize", () => { if (S) syncPieces({ noTransition: true }); });
-  }
-
-  // ---------- 启动 ----------
-  function init() {
-    buildBoardSvg();
-    bindEvents();
-    renderDie(6, false);
-    $("rollBtn").disabled = true;
-
-    if (window.StgAuth) {
-      window.StgAuth.mountBadge($("fxqAcctSlot"), {
-        onLogout: () => { syncHumanName(); if (S) renderAll(); refreshSetupAuthUI(); },
-      });
-      window.StgAuth.onChange(() => {
-        syncHumanName();
-        if (S) renderAll();
-        if ($("setupModal").classList.contains("show")) refreshSetupAuthUI();
-      });
-      window.StgAuth.reconcile();
-    }
-
-    // 有存档先提示继续，否则直接弹新一局设置（背后放一个预摆好的初始盘面供观赏）
-    try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (raw && JSON.parse(raw)) {
-        checkResumeSave();
-        const snap = JSON.parse(raw);
-        // 预置静态盘面（phase = 'roll' 但先锁住 rollBtn，等待用户选继续或新局）
-        S = {
-          v: 1, players: snap.players, turnIdx: snap.turnIdx || 0, phase: "moving", dice: null, consecSix: 0,
-          pieces: snap.pieces, winner: null, logs: snap.logs || [], movingKey: null, facing: {}, sound: soundOn,
-        };
-        renderAll();
-        $("rollBtn").disabled = true;
-      }
-    } catch {}
-    if (!S) {
-      S = {
-        v: 1, players: newPlayers(2), turnIdx: 0, phase: "roll", dice: null, consecSix: 0,
-        pieces: { red: [-1, -1, -1, -1], blue: [-1, -1, -1, -1], yellow: [-1, -1, -1, -1], green: [-1, -1, -1, -1] },
-        winner: null, logs: [{ text: "欢迎来到纸上晴空，点击「起飞！」开始新对局", color: "red" }], movingKey: null, facing: {}, sound: soundOn,
+    document.querySelectorAll('#optMask .seg button').forEach(b => {
+      b.onclick = () => {
+        const seg = b.closest('.seg');
+        const key = seg.dataset.opt;
+        let v = b.dataset.val;
+        if (key === 'count') v = Number(v);
+        if (key === 'sixPunish' || key === 'bounceEnd') v = v === '1';
+        S.rules[key] = v;
+        syncOptUI();
       };
-      renderAll();
-      $("rollBtn").disabled = true;
-      openSetupModal();
-    }
+    });
+    $('optDoneBtn').onclick = () => {
+      closeMask('optMask');
+      startGame({ rules: S.rules });
+    };
+    $('clearSaveBtn').onclick = () => {
+      clearSave();
+      closeMask('optMask');
+      startGame({ rules: defaultRules() });
+    };
   }
+
+  // ==================== 启动 ====================
+  buildBoardStatic();
+  bindUI();
+
+  if (window.StgAuth) {
+    StgAuth.mountBadge($('fxqAcctSlot'));
+    StgAuth.onChange(() => {
+      if (S && S.players[0]) {
+        S.players[0].name = humanName();
+        if (S.phase !== 'over') saveGame();
+        renderSide();
+      }
+    });
+    StgAuth.reconcile();
+  }
+
+  if (!loadSavedGame()) startGame();
 
   window.__fxq = {
     get S() { return S; },
-    setSpeed(v) { SPEED = Math.max(0.05, Number(v) || 1); },
-    RING, ringIdxOf, ringColor, computeMove, legalMoves, startGame, doRoll, loadSavedSnapshot, executeMove,
-    get legalCache() { return legalCache; },
+    setSpeed(v) { SPEED = Math.max(0.1, Number(v) || 1); },
+    startGame, doRoll, humanChoosePiece, legalMoves, computeMove, absRingCell, cellKey, coordOf, chooseAiMove, refresh: () => renderAll(),
+    RING_RAW, JUMP_RELS, FLIGHTS
   };
-
-  init();
 })();
 </script>
 </body>
