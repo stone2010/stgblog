@@ -553,15 +553,15 @@
     const wl = checkWin(x, y, color);
     if (wl) {
       gameOver = true; winner = color; winLine = wl;
-      wrSeries.push(1);
+      wrSeries.push(color === BLACK ? 1 : 0);
       draw(); refreshUI(); onGameEnd(); return true;
     }
     if (history.length === N * N) {
       gameOver = true; winner = 0;
-      wrSeries.push(estimateBlackWR(board));
+      wrSeries.push(0.5);
       draw(); refreshUI(); onGameEnd(); return true;
     }
-    wrSeries.push(estimateBlackWR(board));
+    wrSeries.push(estimateBlackWR(board, other(color)));
     turn = other(color);
     draw(); refreshUI();
     if (mode === "online" && !fromNet) rt.send(onlineRoom, "move", { x, y, color, seq: history.length - 1 });
@@ -616,7 +616,7 @@
     clearTimeout(aiTimer); aiThinking = false;
     board = emptyBoard(); turn = BLACK; history = []; gameOver = false; winner = 0; winLine = []; lastMove = null;
     gameSaved = false; gameStartTs = Date.now();
-    wrSeries = [estimateBlackWR(board)];
+    wrSeries = [estimateBlackWR(board, BLACK)];
     draw(); refreshUI();
   }
   function rematch() {
@@ -644,19 +644,89 @@
   }
 
   // ── 预计胜率与曲线 ──────────────────────────────────────────────────
-  function estimateBlackWR(b) {
-    let pb = 0, pw = 0;
-    for (const [x, y] of candidates(b)) {
-      pb += Math.min(pointScore(b, x, y, BLACK), 400000);
-      pw += Math.min(pointScore(b, x, y, WHITE), 400000);
+  // 只统计「盘上真实棋型」（连续连子长度、两端活口、跳四），不做假想落子求和，避免噪声稀释杀棋。
+  function boardPower(b, c) {
+    let power = 0, runs3 = 0, liveThrees = 0, openFours = 0;
+    for (const [dx, dy] of DIRS) {
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        if (b[y][x] !== c) continue;
+        if (inb(x - dx, y - dy) && b[y - dy][x - dx] === c) continue;
+        let len = 0;
+        while (inb(x + dx * len, y + dy * len) && b[y + dy * len][x + dx * len] === c) len++;
+        const lx = x - dx, ly = y - dy, rx = x + dx * len, ry = y + dy * len;
+        const openL = inb(lx, ly) && b[ly][lx] === EMPTY ? 1 : 0;
+        const openR = inb(rx, ry) && b[ry][rx] === EMPTY ? 1 : 0;
+        const o = openL + openR;
+        if (len >= 5) power += 10000000;
+        else if (len === 4) {
+          if (o === 2) { power += 60000; openFours++; }
+          else if (o === 1) power += 700;
+        } else if (len === 3) {
+          if (o === 2) {
+            power += 2600; runs3++;
+            // 真活三：往左或往右延伸后能形成两端皆空的活四
+            const extL = openL && inb(lx - dx, ly - dy) && b[ly - dy][lx - dx] === EMPTY;
+            const extR = openR && inb(rx + dx, ry + dy) && b[ry + dy][rx + dx] === EMPTY;
+            if (extL || extR) liveThrees++;
+          } else if (o === 1) power += 240;
+        } else if (len === 2) {
+          if (o === 2) power += 110;
+          else if (o === 1) power += 10;
+        } else {
+          power += o * 2;
+        }
+      }
     }
-    const n = history.length;
-    const d = Math.log((pb + 3000) / (pw + 3000));
-    const k = Math.min(1, n / 10) * 0.62;
-    return 1 / (1 + Math.exp(-k * d - 0.1));
+    if (runs3 >= 2) power += 4500;
+    return { power, openFours, liveThrees, runs3 };
+  }
+  function winPointsCount(b, c) {
+    // 能一手连五的落点个数（候选点集合已覆盖所有可能成五位置）
+    let cnt = 0;
+    for (const [x, y] of candidates(b)) {
+      b[y][x] = c;
+      let five = false;
+      for (const [dx, dy] of DIRS) {
+        let n = 1;
+        for (const s of [-1, 1]) {
+          let i = 1;
+          while (inb(x + dx * s * i, y + dy * s * i) && b[y + dy * s * i][x + dx * s * i] === c) { n++; i++; }
+        }
+        if (n >= 5) { five = true; break; }
+      }
+      b[y][x] = EMPTY;
+      if (five) cnt++;
+    }
+    return cnt;
+  }
+  function estimateBlackWR(b, toMove) {
+    if (!toMove) toMove = BLACK;
+    const bWin = winPointsCount(b, BLACK), wWin = winPointsCount(b, WHITE);
+    // 优先级1：当前行棋方一手成五 → 胜
+    if (toMove === BLACK ? bWin > 0 : wWin > 0) return toMove === BLACK ? 0.99 : 0.01;
+    // 优先级2：对手有 ≥2 个成五杀点，堵一个漏一个 → 对手胜
+    if (toMove === BLACK ? wWin >= 2 : bWin >= 2) return toMove === BLACK ? 0.01 : 0.99;
+    const bP = boardPower(b, BLACK), wP = boardPower(b, WHITE);
+    // 优先级3：盘上已有活四 → 对手一手堵不住两个五连点，必胜
+    if (bP.openFours > 0 && wP.openFours === 0) return 0.99;
+    if (wP.openFours > 0 && bP.openFours === 0) return 0.01;
+    // 优先级4：轮到己方行棋且盘上有真活三、对手无一手成五 → 己方直接做成活四，对手无法一手同时取胜
+    if (toMove === BLACK && bP.liveThrees > 0 && wWin === 0) return 0.97;
+    if (toMove === WHITE && wP.liveThrees > 0 && bWin === 0) return 0.03;
+
+    // 非行棋方只有一个成五威胁时，行棋方被迫防守，己方进攻效率略降
+    const myTurnMulB = toMove === BLACK ? 1.22 : 0.88;
+    const myTurnMulW = toMove === WHITE ? 1.22 : 0.88;
+    const defendB = (toMove === BLACK && wWin === 1) ? 0.72 : 1;
+    const defendW = (toMove === WHITE && bWin === 1) ? 0.72 : 1;
+    const bEff = bP.power * myTurnMulB * defendB + 150;
+    const wEff = wP.power * myTurnMulW * defendW + 150;
+    const d = Math.log(bEff / wEff);
+    const p = 1 / (1 + Math.exp(-0.48 * d));
+    return Math.min(0.98, Math.max(0.02, p));
   }
   function updateWrBar() {
-    const raw = (wrSeries.length && wrSeries[wrSeries.length - 1] != null) ? wrSeries[wrSeries.length - 1] : estimateBlackWR(board);
+    const raw = (wrSeries.length && wrSeries[wrSeries.length - 1] != null) ? wrSeries[wrSeries.length - 1] : estimateBlackWR(board, turn);
     const pct = gameOver ? (winner === BLACK ? 100 : winner === WHITE ? 0 : Math.round(raw * 100)) : Math.max(1, Math.min(99, Math.round(raw * 100)));
     $("wrBlackTxt").textContent = "黑 " + pct + "%";
     $("wrWhiteTxt").textContent = (100 - pct) + "%";
@@ -1463,7 +1533,7 @@
     $("recClose").onclick = hideModal;
   }
   $("wrBarWrap").onclick = () => {
-    if (!wrSeries.length) wrSeries = [estimateBlackWR(board)];
+    if (!wrSeries.length) wrSeries = [estimateBlackWR(board, turn)];
     if (wrSeries.length < 2) { toast("尚未落子，开始下棋后生成胜率曲线"); return; }
     showModal('<h2 style="font-size:20px">胜率走势</h2><div class="sub">黑棋胜率随每手的变化</div>' + curveHtml(wrSeries, false) +
       '<div class="modal-close-row"><button class="btn btn-ink" id="wrDone">关闭</button></div>');
