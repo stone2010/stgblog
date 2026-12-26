@@ -1,0 +1,2025 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大富翁</title>
+<style>
+  :root {
+    --bg: #f3eee4;
+    --card: #faf7f0;
+    --ink: #2a2520;
+    --ink-soft: #6f655a;
+    --line: rgba(42, 37, 32, .14);
+    --seal: #b5382b;
+    --green: #3d7a52;
+    --board-bg: #f6f1e5;
+    --gold: #d6a65a;
+    --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    --sans: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--ink); font-family: var(--sans); min-height: 100%; }
+  body {
+    position: relative;
+    padding: 16px 20px 24px;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .045; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  button, input, select { font-family: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: .45; }
+  .app { max-width: 1240px; margin: 0 auto; position: relative; z-index: 1; }
+
+  /* ── 顶栏 ── */
+  .topbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 14px; }
+  .brand { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .brand h1 { font-family: var(--serif); font-size: 30px; letter-spacing: .14em; white-space: nowrap; }
+  .seal {
+    width: 36px; height: 36px; border-radius: 6px; background: var(--seal); color: #fff7ed;
+    font-family: var(--serif); font-size: 21px; display: flex; align-items: center; justify-content: center;
+    box-shadow: inset 0 0 0 2px rgba(255,247,237,.35); transform: rotate(-4deg);
+  }
+  .top-right { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; }
+  .hub-link { font-size: 12px; color: var(--ink-soft); text-decoration: none; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); white-space: nowrap; }
+  .hub-link:hover { color: var(--seal); border-color: rgba(181,56,43,.4); }
+  .icon-btn {
+    height: 34px; min-width: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); white-space: nowrap; flex-shrink: 0;
+    background: var(--card); color: var(--ink); font-size: 13px; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .icon-btn:hover { border-color: rgba(42,37,32,.35); }
+
+  /* ── 主体布局 ── */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 358px; gap: 18px; align-items: start; }
+  .board-col { display: flex; justify-content: flex-start; }
+  .board-shell { width: min(100%, calc(100vh - 102px)); min-width: 540px; position: relative; margin: 0 auto; }
+  .board-scroll { overflow-x: auto; padding-bottom: 4px; }
+
+  .board {
+    position: relative; width: 100%; aspect-ratio: 1;
+    display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); grid-template-rows: repeat(11, minmax(0, 1fr));
+    background: var(--board-bg); border: 2.5px solid #3a3228; border-radius: 8px;
+    box-shadow: 0 10px 32px rgba(50,38,20,.12), inset 0 0 0 1px rgba(255,255,255,.5);
+    container-type: inline-size; user-select: none;
+  }
+  .board-center {
+    grid-area: 2 / 2 / 11 / 11; position: relative; overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #fbf8f1 0%, #f0e9d8 100%);
+    border: 1px solid rgba(58,50,40,.35); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .center-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .center-content { position: relative; z-index: 2; width: 82%; text-align: center; }
+  .center-title { font-family: var(--serif); font-weight: 700; font-size: clamp(24px, 6.2cqw, 56px); letter-spacing: .2em; color: var(--ink); margin-left: .2em; }
+  .center-sub { font-family: var(--serif); font-size: clamp(10px, 1.5cqw, 14px); letter-spacing: .36em; color: var(--ink-soft); margin-top: 4px; }
+  .dice-stage { margin-top: clamp(8px, 2.2cqw, 20px); display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 92px; justify-content: center; }
+  .dice-pair { display: flex; gap: clamp(10px, 2.4cqw, 22px); }
+  .die {
+    width: clamp(34px, 7.6cqw, 64px); height: clamp(34px, 7.6cqw, 64px); border-radius: 14%;
+    background: linear-gradient(145deg, #ffffff, #ece5d5); border: 1.5px solid #b9ad97;
+    box-shadow: 0 4px 0 #cfc4b0, 0 8px 14px rgba(40,30,15,.16);
+    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+    padding: 16%; gap: 2%;
+  }
+  .die i { width: 100%; height: 100%; border-radius: 50%; align-self: center; justify-self: center; }
+  .die.rolling { animation: shake .14s linear infinite; }
+  @keyframes shake { 0%{transform:rotate(-10deg) translateY(-2px)} 50%{transform:rotate(10deg) translateY(2px)} 100%{transform:rotate(-10deg)} }
+  .center-hint { font-size: clamp(11px, 1.65cqw, 14px); color: var(--ink-soft); min-height: 1.4em; letter-spacing: .04em; }
+  .card-stage {
+    position: absolute; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-2deg);
+    width: min(72%, 330px); background: #fffdf8; border: 2px solid var(--seal); border-radius: 10px;
+    padding: 16px 18px; box-shadow: 0 18px 40px rgba(30,20,10,.25); text-align: center;
+    opacity: 0; pointer-events: none; transition: opacity .22s ease, transform .22s ease;
+  }
+  .card-stage.show { opacity: 1; transform: translate(-50%, -50%) rotate(0deg); }
+  .card-stage .cs-tag { display: inline-block; font-family: var(--serif); font-size: 12px; padding: 2px 10px; border-radius: 999px; color: #fff; background: var(--seal); letter-spacing: .12em; margin-bottom: 10px; }
+  .card-stage.chest .cs-tag { background: #2c4d87; }
+  .card-stage.chest { border-color: #2c4d87; }
+  .card-stage .cs-text { font-family: var(--serif); font-size: 17px; line-height: 1.5; font-weight: 700; }
+
+  /* 棋盘格 */
+  .space {
+    position: relative; background: #f9f5ec; border: .6px solid rgba(58,50,40,.32);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 1.35cqw .4cqw .5cqw; overflow: hidden; cursor: pointer; transition: background .15s ease;
+  }
+  .space:hover { background: #f0e7d3; }
+  .space.corner { padding: .5cqw; justify-content: center; gap: .4cqw; text-align: center; }
+  .space.land-flash { animation: landPulse .9s ease; }
+  @keyframes landPulse { 0%,100%{box-shadow: inset 0 0 0 0 rgba(181,56,43,0)} 40%{box-shadow: inset 0 0 0 3px rgba(181,56,43,.65)} }
+  .band { position: absolute; display: flex; align-items: center; justify-content: center; gap: 2px; }
+  .edge-bottom { padding: 2.5cqw .35cqw 1.1cqw; }
+  .edge-bottom .band { left: 0; right: 0; top: 0; height: 1.85cqw; border-bottom: 1px solid rgba(58,50,40,.4); }
+  .edge-top { padding: 1.1cqw .35cqw 2.5cqw; }
+  .edge-top .band { left: 0; right: 0; bottom: 0; height: 1.85cqw; border-top: 1px solid rgba(58,50,40,.4); }
+  .edge-left { justify-content: center; gap: .35cqw; padding: .6cqw 2.3cqw .6cqw .6cqw; }
+  .edge-left .band { top: 0; bottom: 0; right: 0; width: 1.75cqw; flex-direction: column; border-left: 1px solid rgba(58,50,40,.4); }
+  .edge-right { justify-content: center; gap: .35cqw; padding: .6cqw .6cqw .6cqw 2.3cqw; }
+  .edge-right .band { top: 0; bottom: 0; left: 0; width: 1.75cqw; flex-direction: column; border-right: 1px solid rgba(58,50,40,.4); }
+  .space .sp-name { font-size: max(8.5px, 1.36cqw); font-weight: 600; line-height: 1.18; text-align: center; word-break: break-all; margin-top: 0; }
+  .edge-bottom .sp-name, .edge-top .sp-name { font-size: max(8.5px, 1.26cqw); }
+  .sp-price { font-size: max(8px, 1.2cqw); color: var(--ink-soft); font-weight: 600; letter-spacing: -.01em; }
+  .sp-sub { font-size: max(8px, 1.15cqw); color: var(--ink-soft); letter-spacing: .02em; text-align: center; line-height: 1.2; }
+  .corner-label { font-family: var(--serif); font-weight: 700; font-size: max(9px, 1.42cqw); line-height: 1.15; }
+  .corner-icon { font-size: max(14px, 2.6cqw); line-height: 1; }
+  .owner-bar { position: absolute; min-height: 4px; }
+  .edge-bottom .owner-bar { left: 0; right: 0; bottom: 0; height: .7cqw; }
+  .edge-top .owner-bar { left: 0; right: 0; top: 0; height: .7cqw; }
+  .edge-left .owner-bar { top: 0; bottom: 0; left: 0; width: 4px; height: auto; }
+  .edge-right .owner-bar { top: 0; bottom: 0; right: 0; width: 4px; height: auto; }
+  .house-dot { width: .8cqw; height: .8cqw; min-width: 4px; min-height: 4px; border-radius: 50%; background: #2f7d46; box-shadow: 0 0 0 1px rgba(255,255,255,.8); }
+  .hotel-dot { width: 3cqw; max-width: 24px; height: .85cqw; min-height: 5px; border-radius: 2px; background: var(--seal); box-shadow: 0 0 0 1px rgba(255,255,255,.85); }
+  .edge-left .hotel-dot, .edge-right .hotel-dot { width: .85cqw; height: 3cqw; max-height: 24px; }
+  .mort-mask { position: absolute; inset: 0; background: rgba(245,240,230,.72); display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .mort-mask span { font-family: var(--serif); font-weight: 700; font-size: 1.9cqw; color: var(--seal); border: 1.5px solid var(--seal); border-radius: 3px; padding: 0 3px; transform: rotate(-22deg); }
+  .deco-badge { font-size: max(8px, 1.15cqw); color: var(--seal); border: 1px solid rgba(181,56,43,.4); border-radius: 3px; padding: 0 3px; margin-top: 1.4cqw; }
+
+  /* 棋子 */
+  .tokens-layer { position: absolute; inset: 0; pointer-events: none; z-index: 8; }
+  .token {
+    position: absolute; transform: translate(-50%, -50%);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-family: var(--serif); border: 2px solid #fffdf7;
+    box-shadow: 0 3px 8px rgba(0,0,0,.3); transition: left .12s linear, top .12s linear;
+  }
+  .token.in-jail::after { content: "狱"; position: absolute; right: -6px; bottom: -6px; background: var(--ink); color: #fff; font-size: 9px; border-radius: 4px; padding: 0 2px; line-height: 12px; }
+
+  /* 浮标 */
+  .float-amt { position: absolute; z-index: 20; pointer-events: none; font-weight: 800; font-size: 15px; animation: floatUp 1.25s ease forwards; text-shadow: 0 1px 0 #fff; }
+  @keyframes floatUp { 0%{opacity:0; transform:translate(-50%,6px)} 20%{opacity:1} 100%{opacity:0; transform:translate(-50%,-34px)} }
+
+  /* ── 右侧栏 ── */
+  .side { display: flex; flex-direction: column; gap: 12px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; box-shadow: 0 2px 8px rgba(60,44,24,.03); }
+  .panel-title { font-family: var(--serif); font-size: 14px; font-weight: 700; color: var(--ink-soft); letter-spacing: .1em; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+  .turn-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .turn-who { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+  .mini-token { width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; font-family: var(--serif); flex-shrink: 0; }
+  .turn-badge { font-size: 11px; color: var(--ink-soft); background: rgba(42,37,32,.06); padding: 3px 8px; border-radius: 999px; }
+  .turn-hint { font-size: 12.5px; color: var(--ink-soft); margin-bottom: 12px; line-height: 1.5; min-height: 18px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid rgba(42,37,32,.2); background: #fffdf8; color: var(--ink);
+    border-radius: 8px; padding: 10px 12px; font-size: 14px; font-weight: 600; transition: background .15s, border-color .15s;
+  }
+  .btn:hover:not(:disabled) { background: #f2ebdd; border-color: rgba(42,37,32,.38); }
+  .btn-primary { background: var(--seal); border-color: var(--seal); color: #fff8ef; }
+  .btn-primary:hover:not(:disabled) { background: #9e2f23; border-color: #9e2f23; }
+  .btn-ink { background: var(--ink); border-color: var(--ink); color: #f7f2e8; }
+  .btn-ink:hover:not(:disabled) { background: #403830; border-color: #403830; }
+  .btn-sm { padding: 6px 9px; font-size: 12px; border-radius: 6px; }
+  .btn-block { width: 100%; }
+  .actions-main { display: flex; flex-direction: column; gap: 8px; }
+  .actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .actions-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 8px; }
+  .debt-box { background: rgba(181,56,43,.07); border: 1px solid rgba(181,56,43,.4); border-radius: 10px; padding: 12px; }
+  .debt-box .d-title { color: var(--seal); font-weight: 700; font-size: 13.5px; margin-bottom: 4px; }
+  .debt-box .d-sub { font-size: 12px; color: var(--ink-soft); margin-bottom: 10px; }
+
+  .plist { display: flex; flex-direction: column; gap: 8px; }
+  .pcard { border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; background: rgba(255,255,255,.45); transition: border-color .2s, background .2s; }
+  .pcard.active { border-color: var(--seal); background: rgba(181,56,43,.05); box-shadow: inset 3px 0 0 var(--seal); }
+  .pcard.bankrupt { opacity: .48; }
+  .pc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pc-name { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 13.5px; }
+  .pc-cash { font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .pc-cash.neg { color: var(--seal); }
+  .pc-meta { margin-top: 6px; display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--ink-soft); }
+  .mono-dots { display: flex; gap: 3px; align-items: center; }
+  .mdot { width: 10px; height: 10px; border-radius: 2px; border: 1px solid rgba(0,0,0,.18); }
+  .mini-pill { font-size: 10.5px; border-radius: 4px; padding: 1px 5px; background: rgba(42,37,32,.08); margin-left: 4px; }
+  .mini-pill.jail { background: rgba(42,37,32,.85); color: #fff; }
+  .mini-pill.rich { background: rgba(61,122,82,.14); color: var(--green); }
+
+  .log-list { max-height: 176px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; font-size: 12px; line-height: 1.5; }
+  .log-item { color: var(--ink-soft); padding-left: 9px; border-left: 2px solid rgba(42,37,32,.14); }
+  .log-item.important { color: var(--ink); border-left-color: var(--seal); font-weight: 600; }
+  .log-item.money { border-left-color: var(--green); }
+
+  /* ── 弹窗 ── */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(32,26,20,.44); backdrop-filter: blur(3px);
+    display: none; align-items: center; justify-content: center; padding: 18px; z-index: 100;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    width: min(560px, 100%); max-height: 90vh; overflow-y: auto; background: var(--card);
+    border: 1px solid var(--line); border-radius: 14px; padding: 24px; position: relative;
+    box-shadow: 0 24px 60px rgba(20,15,8,.28); animation: popIn .18s ease;
+  }
+  .modal.wide { width: min(760px, 100%); }
+  @keyframes popIn { from{opacity:0; transform:translateY(10px) scale(.98)} to{opacity:1; transform:none} }
+  .m-close { position: absolute; right: 16px; top: 14px; border: none; background: none; font-size: 24px; line-height: 1; color: var(--ink-soft); }
+  .modal h2 { font-family: var(--serif); font-size: 23px; letter-spacing: .06em; margin-bottom: 6px; }
+  .modal .sub { color: var(--ink-soft); font-size: 13px; margin-bottom: 18px; }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 7px; color: var(--ink-soft); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; background: rgba(255,255,255,.4); }
+  .seg button { border: none; background: transparent; padding: 8px 18px; font-size: 14px; color: var(--ink-soft); font-weight: 600; }
+  .seg button.on { background: var(--ink); color: #fff8ef; }
+  .input { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font-size: 14px; outline: none; }
+  .input:focus { border-color: var(--seal); }
+
+  /* 地契卡 */
+  .deed { border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; background: #fffdf8; margin-bottom: 14px; }
+  .deed-head { background: var(--grp, #333); color: #fff; padding: 14px 12px 11px; text-align: center; font-family: var(--serif); border-bottom: 2px solid var(--ink); }
+  .deed-head .d-en { font-size: 10px; letter-spacing: .18em; opacity: .88; margin-bottom: 3px; }
+  .deed-head .d-cn { font-size: 21px; font-weight: 700; letter-spacing: .08em; }
+  .deed-body { padding: 10px 16px 12px; font-size: 13px; }
+  .deed-row { display: flex; justify-content: space-between; padding: 4px 0; }
+  .deed-note { font-size: 12px; color: var(--ink-soft); margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); display: flex; justify-content: space-between; }
+  .stat-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; font-size: 12px; }
+  .stat-pills span { background: rgba(42,37,32,.06); border-radius: 6px; padding: 5px 9px; }
+
+  /* 管理资产 */
+  .mg-group { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 12px; background: #fffdf8; }
+  .mg-ghead { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; font-size: 12.5px; font-weight: 700; background: rgba(42,37,32,.04); border-bottom: 1px solid var(--line); }
+  .mg-ghead .g-left { display: flex; align-items: center; gap: 8px; }
+  .g-color { width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.2); }
+  .mg-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; border-bottom: 1px solid rgba(42,37,32,.06); flex-wrap: wrap; }
+  .mg-row:last-child { border-bottom: none; }
+  .mg-info { flex: 1; min-width: 150px; }
+  .mg-name { font-weight: 700; font-size: 13.5px; display: flex; align-items: center; gap: 6px; }
+  .mg-sub { font-size: 11.5px; color: var(--ink-soft); margin-top: 3px; }
+  .mg-btns { display: flex; gap: 5px; flex-wrap: wrap; }
+  .house-dots-inline { display: inline-flex; gap: 2px; vertical-align: middle; }
+  .house-dots-inline i { width: 7px; height: 7px; border-radius: 50%; background: #2f7d46; display: inline-block; }
+  .house-dots-inline i.hotel { width: 12px; border-radius: 2px; background: var(--seal); }
+
+  /* 交易 */
+  .trade-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .trade-box { border: 1px solid var(--line); border-radius: 10px; padding: 11px; background: #fffdf8; min-height: 220px; }
+  .trade-box h3 { font-size: 13.5px; margin-bottom: 8px; display: flex; justify-content: space-between; }
+  .chip-list { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+  .pchip {
+    text-align: left; border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; font-size: 12px;
+    background: #faf6ec; display: flex; align-items: center; gap: 7px; width: 100%; color: var(--ink);
+  }
+  .pchip:hover:not(:disabled) { border-color: rgba(181,56,43,.45); }
+  .pchip.sel { background: rgba(181,56,43,.11); border-color: var(--seal); box-shadow: inset 0 0 0 1px var(--seal); }
+  .pchip .cbar { width: 10px; height: 14px; border-radius: 2px; flex-shrink: 0; }
+  .pchip .cprice { margin-left: auto; color: var(--ink-soft); font-size: 11px; }
+
+  .rules-list { font-size: 13px; line-height: 1.75; color: var(--ink); }
+  .rules-list li { margin-bottom: 6px; }
+  .rules-list ul { padding-left: 20px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px); z-index: 200;
+    background: var(--ink); color: #fff8ef; padding: 10px 18px; border-radius: 999px; font-size: 13.5px;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; box-shadow: 0 8px 24px rgba(0,0,0,.22); max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 1080px) {
+    .layout { grid-template-columns: 1fr; }
+    .board-shell { width: 100%; max-width: 760px; min-width: 0; }
+    .side { max-width: 760px; width: 100%; margin: 0 auto; }
+    .log-list { max-height: 140px; }
+  }
+  @media (max-width: 600px) {
+    body { padding: 10px 10px 20px; }
+    .brand h1 { font-size: 24px; }
+    .top-right { width: 100%; justify-content: flex-end; }
+    .board-shell { min-width: 500px; margin: 0; }
+    .modal { padding: 20px 16px; }
+    .trade-cols { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>大富翁</h1>
+      <span class="seal">富</span>
+    </div>
+    <div class="top-right">
+      <a class="hub-link" href="/stgblog/games/">游戏总入口 ↗</a>
+      <button class="icon-btn" id="soundBtn" title="音效开关"></button>
+      <button class="icon-btn" id="rulesBtn">规则</button>
+      <button class="icon-btn" id="restartBtn">新对局</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="board-col board-scroll">
+      <div class="board-shell">
+        <div class="board" id="board">
+          <div class="board-center">
+            <svg class="center-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <line x1="0" y1="0" x2="100" y2="100" stroke="rgba(58,50,40,.12)" stroke-width=".3"/>
+              <line x1="100" y1="0" x2="0" y2="100" stroke="rgba(58,50,40,.12)" stroke-width=".3"/>
+              <rect x="6" y="6" width="88" height="88" fill="none" stroke="rgba(181,56,43,.16)" stroke-width=".4"/>
+            </svg>
+            <div class="center-content">
+              <div class="center-title">大富翁</div>
+              <div class="center-sub">MONOPOLY</div>
+              <div class="dice-stage">
+                <div class="dice-pair" id="dicePair">
+                  <div class="die" id="die1"></div>
+                  <div class="die" id="die2"></div>
+                </div>
+                <div class="center-hint" id="centerHint">掷骰买地 · 收租致富</div>
+              </div>
+            </div>
+            <div class="card-stage" id="cardStage">
+              <div class="cs-tag" id="csTag">机会</div>
+              <div class="cs-text" id="csText"></div>
+            </div>
+          </div>
+          <div class="tokens-layer" id="tokensLayer"></div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="panel" id="turnPanel">
+        <div class="turn-head">
+          <div class="turn-who" id="turnWho"><span class="mini-token" style="background:#b5382b">你</span>回合</div>
+          <div class="turn-badge" id="turnBadge">第 1 回合</div>
+        </div>
+        <div class="turn-hint" id="turnHint">准备开始</div>
+        <div class="actions-main" id="actionsMain"></div>
+        <div class="actions-grid3">
+          <button class="btn btn-sm" id="manageBtn">资产</button>
+          <button class="btn btn-sm" id="tradeBtn">交易</button>
+          <button class="btn btn-sm" id="deedQuickBtn">地契</button>
+        </div>
+      </div>
+
+      <div class="debt-box" id="debtBox" style="display:none"></div>
+
+      <div class="panel">
+        <div class="panel-title"><span>玩家资产</span><span id="roundLabel"></span></div>
+        <div class="plist" id="playerList"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><span>对局记录</span></div>
+        <div class="log-list" id="logList"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const fmt = n => (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("en-US");
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const sleep = ms => new Promise(r => setTimeout(r, ms / SPEED));
+  let SPEED = 1;
+  const SAVE_KEY = "richness_save_v1";
+  const NAME_KEY = "richness_name";
+
+  // ── 棋盘数据（经典 40 格） ──────────────────────────────────────────
+  const GROUPS = {
+    brown:    { name: "棕色系", color: "#8c6239", size: 2 },
+    lblue:    { name: "浅蓝系", color: "#6bb8c9", size: 3 },
+    pink:     { name: "洋红系", color: "#c95b93", size: 3 },
+    orange:   { name: "橙色系", color: "#e08838", size: 3 },
+    red:      { name: "红色系", color: "#c0392b", size: 3 },
+    yellow:   { name: "黄色系", color: "#dfc043", size: 3 },
+    green:    { name: "绿色系", color: "#3f8f5b", size: 3 },
+    darkblue: { name: "深蓝系", color: "#2c4d87", size: 2 },
+    rail:     { name: "铁路车站", color: "#4a4a48", size: 4 },
+    util:     { name: "公共事业", color: "#7c8b99", size: 2 }
+  };
+  const SPACES = [
+    { name: "起点", en: "GO", type: "go", icon: "↺", sub: "经过领 $200" },
+    { name: "地中海大道", en: "MEDITERRANEAN AVE", type: "prop", group: "brown", price: 60, rent: [2,10,30,90,160,250], house: 50 },
+    { name: "命运", en: "", type: "chest", icon: "❖" },
+    { name: "波罗的海大道", en: "BALTIC AVE", type: "prop", group: "brown", price: 60, rent: [4,20,60,180,320,450], house: 50 },
+    { name: "所得税", en: "INCOME TAX", type: "tax", amount: 200, icon: "税", sub: "缴纳 $200" },
+    { name: "滨海车站", en: "READING RR", type: "rail", group: "rail", price: 200 },
+    { name: "东方大道", en: "ORIENTAL AVE", type: "prop", group: "lblue", price: 100, rent: [6,30,90,270,400,550], house: 50 },
+    { name: "机会", en: "", type: "chance", icon: "?" },
+    { name: "佛蒙特大道", en: "VERMONT AVE", type: "prop", group: "lblue", price: 100, rent: [6,30,90,270,400,550], house: 50 },
+    { name: "康涅狄格大道", en: "CONNECTICUT AVE", type: "prop", group: "lblue", price: 120, rent: [8,40,100,300,450,600], house: 50 },
+    { name: "监狱", en: "JAIL", type: "jail", icon: "⛓", sub: "探监 / 狱中" },
+    { name: "圣查尔斯广场", en: "ST. CHARLES PL", type: "prop", group: "pink", price: 140, rent: [10,50,150,450,625,750], house: 100 },
+    { name: "电力公司", en: "ELECTRIC CO", type: "util", group: "util", price: 150, icon: "⚡" },
+    { name: "州政府广场", en: "STATES AVE", type: "prop", group: "pink", price: 140, rent: [10,50,150,450,625,750], house: 100 },
+    { name: "弗吉尼亚大道", en: "VIRGINIA AVE", type: "prop", group: "pink", price: 160, rent: [12,60,180,500,700,900], house: 100 },
+    { name: "宾州车站", en: "PENNSYLVANIA RR", type: "rail", group: "rail", price: 200 },
+    { name: "圣詹姆斯广场", en: "ST. JAMES PL", type: "prop", group: "orange", price: 180, rent: [14,70,200,550,750,950], house: 100 },
+    { name: "命运", en: "", type: "chest", icon: "❖" },
+    { name: "田纳西大道", en: "TENNESSEE AVE", type: "prop", group: "orange", price: 180, rent: [14,70,200,550,750,950], house: 100 },
+    { name: "纽约大道", en: "NEW YORK AVE", type: "prop", group: "orange", price: 200, rent: [16,80,220,600,800,1000], house: 100 },
+    { name: "停车场", en: "FREE PARKING", type: "free", icon: "P", sub: "免费休息" },
+    { name: "肯塔基大道", en: "KENTUCKY AVE", type: "prop", group: "red", price: 220, rent: [18,90,250,700,875,1050], house: 150 },
+    { name: "机会", en: "", type: "chance", icon: "?" },
+    { name: "印第安纳大道", en: "INDIANA AVE", type: "prop", group: "red", price: 220, rent: [18,90,250,700,875,1050], house: 150 },
+    { name: "伊利诺伊大道", en: "ILLINOIS AVE", type: "prop", group: "red", price: 240, rent: [20,100,300,750,925,1100], house: 150 },
+    { name: "B&O 车站", en: "B&O RR", type: "rail", group: "rail", price: 200 },
+    { name: "大西洋大道", en: "ATLANTIC AVE", type: "prop", group: "yellow", price: 260, rent: [22,110,330,800,975,1150], house: 150 },
+    { name: "文特诺大道", en: "VENTNOR AVE", type: "prop", group: "yellow", price: 260, rent: [22,110,330,800,975,1150], house: 150 },
+    { name: "自来水厂", en: "WATER WORKS", type: "util", group: "util", price: 150, icon: "🚰" },
+    { name: "马文花园", en: "MARVIN GARDENS", type: "prop", group: "yellow", price: 280, rent: [24,120,360,850,1025,1200], house: 150 },
+    { name: "去监狱", en: "GO TO JAIL", type: "goto", icon: "➤", sub: "直接入狱" },
+    { name: "太平洋大道", en: "PACIFIC AVE", type: "prop", group: "green", price: 300, rent: [26,130,390,900,1100,1275], house: 200 },
+    { name: "北卡大道", en: "NORTH CAROLINA AVE", type: "prop", group: "green", price: 300, rent: [26,130,390,900,1100,1275], house: 200 },
+    { name: "命运", en: "", type: "chest", icon: "❖" },
+    { name: "宾州大道", en: "PENNSYLVANIA AVE", type: "prop", group: "green", price: 320, rent: [28,150,450,1000,1200,1400], house: 200 },
+    { name: "肖特铁路", en: "SHORT LINE", type: "rail", group: "rail", price: 200 },
+    { name: "机会", en: "", type: "chance", icon: "?" },
+    { name: "公园广场", en: "PARK PLACE", type: "prop", group: "darkblue", price: 350, rent: [35,175,500,1100,1300,1500], house: 200 },
+    { name: "奢侈税", en: "LUXURY TAX", type: "tax", amount: 100, icon: "税", sub: "缴纳 $100" },
+    { name: "海滨大道", en: "BOARDWALK", type: "prop", group: "darkblue", price: 400, rent: [50,200,600,1400,1700,2000], house: 200 }
+  ];
+  const PROP_INDEXES = SPACES.map((s, i) => (s.type === "prop" || s.type === "rail" || s.type === "util") ? i : -1).filter(i => i >= 0);
+  const RAIL_INDEXES = SPACES.map((s, i) => s.type === "rail" ? i : -1).filter(i => i >= 0);
+  const UTIL_INDEXES = SPACES.map((s, i) => s.type === "util" ? i : -1).filter(i => i >= 0);
+
+  // 机会与命运牌堆（act 驱动效果）
+  const CHANCE_CARDS = [
+    { text: "前进到起点（GO），领取 $200", act: "moveTo", to: 0 },
+    { text: "前进到伊利诺伊大道", act: "moveTo", to: 24 },
+    { text: "前进到圣查尔斯广场，若经过起点领 $200", act: "moveTo", to: 11 },
+    { text: "直赴海滨大道（Boardwalk）", act: "moveTo", to: 39 },
+    { text: "前进到最近的铁路车站；若已有主需付双倍租金", act: "nearestRail" },
+    { text: "前进到最近的公共事业；若已有主掷骰付 10 倍点数", act: "nearestUtil" },
+    { text: "银行分红到账，领取 $50", act: "collectBank", amt: 50 },
+    { text: "获得一张「免费出狱卡」，随时可用", act: "jailCard" },
+    { text: "后退 3 格", act: "back", amt: 3 },
+    { text: "直接进监狱！不经过起点，也不领 $200", act: "jail" },
+    { text: "房屋修缮：每栋房子缴 $25，每座旅馆缴 $100", act: "repair", perHouse: 25, hotel: 100 },
+    { text: "超速罚款，缴纳 $15", act: "payBank", amt: 15 },
+    { text: "当选为董事长，向每位玩家支付 $50", act: "payEach", amt: 50 },
+    { text: "建筑贷款到期生息，领取 $150", act: "collectBank", amt: 150 }
+  ];
+  const CHEST_CARDS = [
+    { text: "前进到起点（GO），领取 $200", act: "moveTo", to: 0 },
+    { text: "银行失误多付了钱，领取 $200", act: "collectBank", amt: 200 },
+    { text: "缴纳医生诊费 $50", act: "payBank", amt: 50 },
+    { text: "缴纳股票经纪佣金 $50", act: "payBank", amt: 50 },
+    { text: "获得一张「免费出狱卡」", act: "jailCard" },
+    { text: "去监狱探望，直接入狱（不领过路费）", act: "jail" },
+    { text: "度假基金到期，领取 $100", act: "collectBank", amt: 100 },
+    { text: "缴纳入狱保释基金 $100？不，是收到退税 $20！", act: "collectBank", amt: 20 },
+    { text: "生日快乐！每位玩家送你 $10", act: "collectEach", amt: 10 },
+    { text: "人寿保险金到账，领取 $100", act: "collectBank", amt: 100 },
+    { text: "缴纳入学杂费 $50", act: "payBank", amt: 50 },
+    { text: "支付诊所顾问费 $25", act: "payBank", amt: 25 },
+    { text: "街道修缮：每栋房子缴 $40，每座旅馆缴 $115", act: "repair", perHouse: 40, hotel: 115 },
+    { text: "股票分红获利，领取 $50", act: "collectBank", amt: 50 },
+    { text: "被列为街道评选委员？需付评审费 $10？改为领奖 $10", act: "collectBank", amt: 10 },
+    { text: "治安良好获表彰？还是乖乖交 $20 管理费吧", act: "payBank", amt: 20 }
+  ];
+  // 清理两张文本微调，保持干脆
+  CHEST_CARDS[7] = { text: "退税支票到账，领取 $20", act: "collectBank", amt: 20 };
+  CHEST_CARDS[14] = { text: "彩票小奖中奖，领取 $100", act: "collectBank", amt: 100 };
+  CHEST_CARDS[15] = { text: "缴纳物业管理杂费 $50", act: "payBank", amt: 50 };
+
+  const PLAYER_PRESETS = [
+    { name: "你", color: "#b5382b", glyph: "你" },
+    { name: "阿蓝", color: "#2c4d87", glyph: "蓝" },
+    { name: "小满", color: "#3d7a52", glyph: "满" },
+    { name: "老周", color: "#c9861b", glyph: "周" }
+  ];
+  const AI_NAMES = ["阿蓝", "小满", "老周"];
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // ── 音效（轻量 WebAudio） ──
+  let muted = localStorage.getItem("richness_mute") === "1";
+  let audioCtx = null;
+  function tone(freq, dur = 0.09, type = "sine", vol = 0.04, delay = 0) {
+    if (muted) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const t = audioCtx.currentTime + delay;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + dur + 0.02);
+    } catch {}
+  }
+  function sfx(kind) {
+    if (kind === "dice") { tone(320, .05, "triangle", .03); tone(420, .05, "triangle", .03, .08); }
+    else if (kind === "coin") { tone(880, .08, "sine", .035); tone(1320, .11, "sine", .03, .07); }
+    else if (kind === "pay") { tone(500, .08, "sine", .03); tone(360, .12, "sine", .03, .08); }
+    else if (kind === "bad") { tone(220, .16, "sawtooth", .025); }
+    else if (kind === "win") { [523,659,784,1046].forEach((f, i) => tone(f, .16, "triangle", .04, i * .1)); }
+  }
+
+  // ── 游戏状态 ──
+  let S = null;
+  let uiBusy = false;
+  let aiRunning = false;
+  let aiScheduled = false;
+  let debtWaiters = [];
+  let gameOverShown = false;
+  let logSeq = 1;
+  let toastTimer = null;
+  let modalLock = false; // 强制选择弹窗（买地）时禁止点击遮罩关闭
+
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+  }
+  function log(msg, kind = "") {
+    if (!S) return;
+    S.log.unshift({ id: logSeq++, msg, kind });
+    if (S.log.length > 80) S.log.length = 80;
+  }
+
+  function groupIndexes(gKey) {
+    return SPACES.map((s, i) => s.group === gKey ? i : -1).filter(i => i >= 0);
+  }
+  function ownsGroup(pIdx, gKey) {
+    return groupIndexes(gKey).every(i => S.props[i].owner === pIdx);
+  }
+  function groupHouses(gKey) {
+    return groupIndexes(gKey).reduce((sum, i) => sum + (S.props[i].houses >= 5 ? 5 : S.props[i].houses), 0);
+  }
+  function groupHasMortgage(gKey) {
+    return groupIndexes(gKey).some(i => S.props[i].mortgaged);
+  }
+  function countOwnedOfType(pIdx, type) {
+    return S.props.filter((pr, i) => pr.owner === pIdx && SPACES[i].type === type).length;
+  }
+  function calcRent(pos, diceSum) {
+    const sp = SPACES[pos], pr = S.props[pos];
+    if (pr.owner == null || pr.mortgaged || S.players[pr.owner].bankrupt) return 0;
+    if (sp.type === "prop") {
+      if (pr.houses === 0 && ownsGroup(pr.owner, sp.group)) return sp.rent[0] * 2;
+      return sp.rent[pr.houses] || 0;
+    }
+    if (sp.type === "rail") {
+      const n = countOwnedOfType(pr.owner, "rail");
+      return 25 * Math.pow(2, Math.max(0, n - 1));
+    }
+    if (sp.type === "util") {
+      const n = countOwnedOfType(pr.owner, "util");
+      return (n >= 2 ? 10 : 4) * (diceSum || 7);
+    }
+    return 0;
+  }
+  function ownedProperties(pIdx) { return PROP_INDEXES.filter(i => S.props[i].owner === pIdx); }
+  function playerNetWorth(pIdx) {
+    const p = S.players[pIdx];
+    let v = p.cash;
+    for (const i of ownedProperties(pIdx)) {
+      const sp = SPACES[i], pr = S.props[i];
+      v += pr.mortgaged ? sp.price / 4 : sp.price / 2;
+      v += pr.houses * (sp.house || 0) / 2;
+    }
+    return v;
+  }
+
+  // ── 新局与存档 ──
+  function newState(aiCount, humanName) {
+    const players = [];
+    const hName = (humanName || "").trim() || "你";
+    players.push({ id: 0, name: hName === "你" ? "你" : hName, glyph: hName.slice(0, 1), isAI: false, color: PLAYER_PRESETS[0].color, pos: 0, cash: 1500, inJail: false, jailTurns: 0, jailCards: [], bankrupt: false });
+    for (let k = 0; k < aiCount; k++) {
+      const pr = PLAYER_PRESETS[k + 1];
+      players.push({ id: k + 1, name: pr.name, glyph: pr.glyph, isAI: true, color: pr.color, pos: 0, cash: 1500, inJail: false, jailTurns: 0, jailCards: [], bankrupt: false });
+    }
+    return {
+      v: 1, started: true, gameOver: false, winner: -1,
+      cur: 0, turnNo: 1, mustRoll: true, doubles: 0, lastDice: [3, 4],
+      debt: null, debtCreditor: -1,
+      players,
+      props: Array.from({ length: 40 }, () => ({ owner: null, houses: 0, mortgaged: false })),
+      chanceDeck: shuffle(CHANCE_CARDS.map((_, i) => i)),
+      chestDeck: shuffle(CHEST_CARDS.map((_, i) => i)),
+      log: []
+    };
+  }
+  function saveGame() {
+    if (!S || !S.started) return;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch {}
+  }
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      const d = JSON.parse(raw);
+      if (!d || d.v !== 1 || !Array.isArray(d.players) || !Array.isArray(d.props) || d.props.length !== 40) return null;
+      return d;
+    } catch { return null; }
+  }
+  function restoreState(saved) {
+    S = saved;
+    logSeq = (S.log[0] ? S.log[0].id : 0) + 1;
+    uiBusy = false; aiRunning = false; aiScheduled = false; debtWaiters = [];
+    gameOverShown = !!S.gameOver;
+    S.debtCreditor = S.debt ? (S.debt.creditor ?? -1) : -1;
+    buildTokens();
+    renderAll();
+    saveGame();
+    if (S.gameOver) showGameOver();
+    else {
+      if (S.debt && curPlayer() && !curPlayer().isAI && S.debtOwner != null && S.debtOwner !== curPlayer().id) {
+        // 恢复他人回合欠款给当前玩家的情况
+      }
+      scheduleAi();
+    }
+  }
+
+  function curPlayer() { return S ? S.players[S.cur] : null; }
+
+  // ── 棋盘渲染 ──
+  function spacePos(i) {
+    if (i === 0) return [11, 11];
+    if (i < 10) return [11, 11 - i];
+    if (i === 10) return [11, 1];
+    if (i < 20) return [11 - (i - 10), 1];
+    if (i === 20) return [1, 1];
+    if (i < 30) return [1, i - 20 + 1];
+    if (i === 30) return [1, 11];
+    return [i - 30 + 1, 11];
+  }
+  function edgeClass(i) {
+    if (i >= 1 && i <= 9) return "edge-bottom";
+    if (i >= 11 && i <= 19) return "edge-left";
+    if (i >= 21 && i <= 29) return "edge-top";
+    if (i >= 31 && i <= 39) return "edge-right";
+    return "";
+  }
+  function buildBoard() {
+    const board = $("board");
+    board.querySelectorAll(".space").forEach(e => e.remove());
+    for (let i = 0; i < 40; i++) {
+      const sp = SPACES[i];
+      const [r, c] = spacePos(i);
+      const div = document.createElement("div");
+      div.className = "space " + edgeClass(i) + ((sp.type === "go" || sp.type === "jail" || sp.type === "free" || sp.type === "goto") ? " corner" : "");
+      div.style.gridRow = r; div.style.gridColumn = c;
+      div.id = "sp-" + i;
+      div.dataset.idx = i;
+      div.onclick = () => openDeedModal(i);
+      board.insertBefore(div, $("tokensLayer"));
+    }
+    renderDice(S ? S.lastDice : [6, 6], false);
+  }
+  function renderSpaceDynamic(i) {
+    const div = $("sp-" + i);
+    const sp = SPACES[i], pr = S ? S.props[i] : { owner: null, houses: 0, mortgaged: false };
+    if (!S) {
+      // 开始界面预览也用完整棋盘
+    }
+    if (sp.group && GROUPS[sp.group]) {
+      const col = GROUPS[sp.group].color;
+      let bandInner = "";
+      if (sp.type === "prop" && pr.houses > 0) {
+        bandInner = pr.houses >= 5 ? '<span class="hotel-dot"></span>' : Array.from({ length: pr.houses }, () => '<span class="house-dot"></span>').join("");
+      }
+      const ownerBar = pr.owner != null && S ? `<div class="owner-bar" style="background:${S.players[pr.owner].color}"></div>` : "";
+      const badge = "";
+      div.innerHTML = `
+        <div class="band" style="background:${col}">${bandInner}</div>
+        ${ownerBar}
+        <div class="sp-name">${sp.name}</div>
+        <div class="sp-price">$${sp.price}</div>
+        ${pr.mortgaged ? '<div class="mort-mask"><span>抵押</span></div>' : ""}`;
+    } else if (sp.type === "tax") {
+      div.innerHTML = `<div class="sp-name" style="margin-top:4px">${sp.name}</div><div class="corner-icon" style="font-size:max(11px,2cqw);color:var(--seal)">${sp.icon}</div><div class="sp-price" style="margin-bottom:2px">$${sp.amount}</div>`;
+    } else if (sp.type === "chance") {
+      div.innerHTML = `<div class="deco-badge" style="background:var(--seal);color:#fff;border-color:var(--seal)">机会</div><div class="corner-icon" style="color:var(--seal);font-family:serif">?</div><div class="sp-sub">随机事件</div>`;
+    } else if (sp.type === "chest") {
+      div.innerHTML = `<div class="deco-badge" style="color:#2c4d87;border-color:rgba(44,77,135,.4)">命运</div><div class="corner-icon" style="color:#2c4d87">❖</div><div class="sp-sub">社区宝箱</div>`;
+    } else {
+      const bg = sp.type === "jail" ? "background:rgba(42,37,32,.07);width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px" : "display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px";
+      const ico = sp.type === "jail"
+        ? `<div style="display:flex;gap:3px;padding:2px 5px;border:1.5px solid var(--ink);border-radius:2px;margin-bottom:1px"><i style="width:2px;height:14px;background:var(--ink)"></i><i style="width:2px;height:14px;background:var(--ink)"></i><i style="width:2px;height:14px;background:var(--ink)"></i></div>`
+        : `<div class="corner-icon" style="color:${sp.type === 'go' || sp.type === 'goto' ? 'var(--seal)' : 'var(--ink)'}">${sp.icon}</div>`;
+      div.innerHTML = `<div style="${bg}">${ico}<div class="corner-label">${sp.name}</div><div class="sp-sub">${sp.sub || ""}</div></div>`;
+    }
+  }
+
+  const tokenEls = {};
+  function buildTokens() {
+    const layer = $("tokensLayer");
+    layer.innerHTML = "";
+    for (const k in tokenEls) delete tokenEls[k];
+    if (!S) return;
+    S.players.forEach(p => {
+      const t = document.createElement("div");
+      t.className = "token";
+      t.style.background = p.color;
+      t.textContent = p.glyph;
+      layer.appendChild(t);
+      tokenEls[p.id] = t;
+    });
+    requestAnimationFrame(layoutTokens);
+  }
+  function layoutTokens() {
+    if (!S) return;
+    const board = $("board");
+    const bRect = board.getBoundingClientRect();
+    const bl = bRect.left + board.clientLeft, bt = bRect.top + board.clientTop;
+    const offsets = [[-1,-1],[1,-1],[-1,1],[1,1]];
+    for (const p of S.players) {
+      const t = tokenEls[p.id];
+      if (!t) continue;
+      t.style.display = p.bankrupt ? "none" : "flex";
+      if (p.bankrupt) continue;
+      const cell = $("sp-" + p.pos);
+      if (!cell) continue;
+      const r = cell.getBoundingClientRect();
+      const size = Math.max(12, Math.min(22, r.width * 0.31));
+      t.style.width = size + "px"; t.style.height = size + "px";
+      t.style.fontSize = (size * 0.48) + "px";
+      const off = offsets[p.id % 4];
+      const dx = off[0] * r.width * 0.21, dy = off[1] * r.height * 0.21;
+      t.style.left = (r.left - bl + r.width / 2 + dx) + "px";
+      t.style.top = (r.top - bt + r.height / 2 + dy) + "px";
+      t.classList.toggle("in-jail", !!p.inJail);
+      t.title = p.name;
+    }
+  }
+  window.addEventListener("resize", layoutTokens);
+
+  function renderDice(d, rolling) {
+    const pipMap = {
+      1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8],
+      5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8]
+    };
+    [1, 2].forEach(n => {
+      const die = $("die" + n);
+      const v = d[n - 1] || 1;
+      die.innerHTML = Array.from({ length: 9 }, (_, idx) =>
+        `<i style="background:${pipMap[v].includes(idx) ? (v === 1 || v === 4 ? '#b5382b' : '#2a2520') : 'transparent'}"></i>`
+      ).join("");
+      die.classList.toggle("rolling", !!rolling);
+    });
+  }
+  function flashSpace(i) {
+    const d = $("sp-" + i);
+    if (!d) return;
+    d.classList.remove("land-flash"); void d.offsetWidth; d.classList.add("land-flash");
+  }
+  function floatCash(pIdx, delta) {
+    const p = S.players[pIdx];
+    const t = tokenEls[pIdx];
+    const layer = $("tokensLayer");
+    if (!t || !layer || p.bankrupt) return;
+    const f = document.createElement("div");
+    f.className = "float-amt";
+    f.style.left = t.style.left; f.style.top = t.style.top;
+    f.style.color = delta >= 0 ? "#2d6e40" : "#b5382b";
+    f.textContent = (delta >= 0 ? "+" : "") + fmt(delta);
+    layer.appendChild(f);
+    setTimeout(() => f.remove(), 1300);
+  }
+
+  function renderPlayers() {
+    const list = $("playerList");
+    list.innerHTML = S.players.map((p, idx) => {
+      const props = ownedProperties(p.id);
+      const monos = Object.keys(GROUPS).filter(g => GROUPS[g].size <= 4 && g !== "rail" && g !== "util" && ownsGroup(p.id, g));
+      const monoDots = monos.map(g => `<span class="mdot" title="垄断：${GROUPS[g].name}" style="background:${GROUPS[g].color}"></span>`).join("");
+      const railUtilCount = props.filter(i => SPACES[i].type !== "prop").length;
+      return `<div class="pcard ${idx === S.cur && !S.gameOver ? "active" : ""} ${p.bankrupt ? "bankrupt" : ""}">
+        <div class="pc-top">
+          <div class="pc-name"><span class="mini-token" style="background:${p.color}">${esc(p.glyph)}</span>${esc(p.name)}${!p.isAI && p.name !== "你" ? ' <span style="font-size:11px;color:var(--ink-soft);font-weight:400">（你）</span>' : ""}</div>
+          <div class="pc-cash ${p.cash < 0 ? "neg" : ""}">${fmt(p.cash)}</div>
+        </div>
+        <div class="pc-meta">
+          <div>地契 ${props.length}${railUtilCount ? " · 站/业 " + railUtilCount : ""} <span class="mono-dots">${monoDots}</span></div>
+          <div>${p.bankrupt ? '<span class="mini-pill">已破产</span>' : (p.inJail ? '<span class="mini-pill jail">在狱中</span>' : "") + (props.length ? '<span class="mini-pill rich">资产 ' + fmt(playerNetWorth(p.id)) + '</span>' : "")}</div>
+        </div>
+      </div>`;
+    }).join("");
+    $("roundLabel").textContent = "共 " + S.players.filter(p => !p.bankrupt).length + " 人在局";
+  }
+
+  function renderLog() {
+    $("logList").innerHTML = S.log.slice(0, 45).map(l => `<div class="log-item ${l.kind}">${esc(l.msg)}</div>`).join("");
+  }
+
+  function canHumanManage(p) {
+    return S && S.started && !S.gameOver && !p.bankrupt;
+  }
+
+  function renderActions() {
+    const p = curPlayer();
+    const main = $("actionsMain");
+    const hint = $("turnHint");
+    const w = $("turnWho");
+    w.innerHTML = `<span class="mini-token" style="background:${p.color}">${esc(p.glyph)}</span>${esc(p.name)}的回合`;
+    $("turnBadge").textContent = "第 " + S.turnNo + " 手";
+
+    // 人类欠款横幅（无论当前是谁的回合都展示，直到还清或破产）
+    const humanDebt = S.debt ? S.players[S.debt.owner] : null;
+    $("debtBox").style.display = "none";
+    if (humanDebt && !humanDebt.bankrupt) {
+      const hp = humanDebt;
+      $("debtBox").style.display = "block";
+      $("debtBox").innerHTML = `
+        <div class="d-title">待偿还欠款：当前缺口 ${fmt(-Math.min(0, hp.cash))}</div>
+        <div class="d-sub">出售房屋或抵押产业，让现金回到 $0 以上即可继续（当前 ${fmt(hp.cash)}）</div>
+        <div class="actions-main">
+          <div class="actions-row">
+            <button class="btn btn-sm" id="dAuto">一键筹钱</button>
+            <button class="btn btn-sm" id="dManage">管理资产</button>
+          </div>
+          <button class="btn btn-primary btn-block" id="dDone" ${hp.cash >= 0 ? "" : "disabled"}>债务已清，继续</button>
+          <button class="btn btn-sm btn-block" id="dBroke" style="color:var(--seal)">破产认输</button>
+        </div>`;
+      $("dAuto").onclick = () => { autoHumanLiquidate(hp); renderAll(); saveGame(); };
+      $("dManage").onclick = () => openManageModal();
+      $("dDone").onclick = () => { if (hp.cash >= 0) clearDebt(); };
+      $("dBroke").onclick = () => {
+        showConfirm("宣布破产认输？", "你的全部剩余地产将移交给债主（或归还银行），本局你将被淘汰。", () => {
+          hideModalForce(); resolveHumanBankrupt(hp);
+        });
+      };
+    }
+
+    // 破产时终局由 showGameOver 接管
+    if (S.gameOver) {
+      hint.textContent = "本局已结束";
+      main.innerHTML = `<button class="btn btn-primary btn-block" id="actRestart">再来一局</button>`;
+      $("actRestart").onclick = () => openSetup();
+      return;
+    }
+    if (p.bankrupt) {
+      hint.textContent = p.name + " 已破产出局，正在切换回合。";
+      main.innerHTML = `<button class="btn btn-block" disabled>已出局</button>`;
+      setTimeout(() => { if (!S.gameOver && curPlayer().bankrupt && !uiBusy) nextTurn(); }, 400);
+      return;
+    }
+
+    const isHuman = !p.isAI;
+    const debtOnMe = S.debt && S.debt.owner === p.id;
+    if (isHuman && debtOnMe) {
+      hint.textContent = "请先处理欠款（上方红色提示框内操作），还清后可继续本回合。";
+      main.innerHTML = `<button class="btn btn-block" disabled>欠款清算中…</button>`;
+      return;
+    }
+
+    if (!isHuman) {
+      hint.textContent = aiRunning ? p.name + " 正在思考与行动…" : "准备轮到 " + p.name;
+      main.innerHTML = `<button class="btn btn-ink btn-block" disabled>${p.name} 行动中…</button>`;
+      return;
+    }
+
+    // 人类回合操作
+    const dis = uiBusy ? "disabled" : "";
+    let hintTxt = "";
+    let html = "";
+    if (p.inJail && S.mustRoll) {
+      hintTxt = `你在监狱中（已尝试 ${p.jailTurns}/3 次）：掷出双数免费出狱，或付费立即出狱。`;
+      html += `<button class="btn btn-primary btn-block" id="actRoll" ${dis}>掷骰子尝试出狱</button>`;
+      if (p.cash >= 50) html += `<button class="btn btn-block" id="actJailPay" ${dis}>付 $50 出狱并掷骰</button>`;
+      if (p.jailCards.length > 0) html += `<button class="btn btn-block" id="actJailCard" ${dis}>使用免费出狱卡（剩 ${p.jailCards.length} 张）</button>`;
+    } else if (S.mustRoll) {
+      hintTxt = S.doubles > 0 ? `刚才掷出了双数！奖励再掷一次（连续 ${S.doubles} 次双数，满 3 次会入狱）。` : "轮到你掷骰子，点击棋盘上的地契可查看租金详情。";
+      html += `<button class="btn btn-primary btn-block" id="actRoll" ${dis}>掷骰子</button>`;
+    } else {
+      hintTxt = p.cash < 0 ? "现金不足，请先处理欠款。" : "本回合移动完成，可盖房、抵押或发起交易，然后结束回合。";
+      html += `<button class="btn btn-ink btn-block" id="actEnd" ${(dis || p.cash < 0) ? "disabled" : ""}>结束回合</button>`;
+    }
+    hint.textContent = hintTxt;
+    main.innerHTML = html;
+    if ($("actRoll")) $("actRoll").onclick = () => onHumanRoll();
+    if ($("actJailPay")) $("actJailPay").onclick = () => onHumanJailExitPay();
+    if ($("actJailCard")) $("actJailCard").onclick = () => onHumanJailCard();
+    if ($("actEnd")) $("actEnd").onclick = () => onEndTurn();
+  }
+
+  function renderAll() {
+    if (!S) return;
+    for (let i = 0; i < 40; i++) renderSpaceDynamic(i);
+    renderPlayers();
+    renderLog();
+    renderActions();
+    renderDice(S.lastDice, false);
+    layoutTokens();
+    const canMg = canHumanManage(S.players.find(p => !p.isAI) || curPlayer());
+    $("manageBtn").disabled = !canMg;
+    $("tradeBtn").disabled = !canMg || !!S.debt;
+  }
+
+  // ── 资金管理：债务、清算与破产 ────────────────────────────────────
+  function payBank(p, amount) {
+    return transferMoney(p.id, null, amount);
+  }
+  async function transferMoney(fromIdx, toIdx, amount) {
+    amount = Math.round(amount);
+    if (amount <= 0 || S.gameOver) return true;
+    const from = S.players[fromIdx];
+    from.cash -= amount;
+    if (toIdx != null && !S.players[toIdx].bankrupt) S.players[toIdx].cash += amount;
+    floatCash(fromIdx, -amount);
+    if (toIdx != null) floatCash(toIdx, amount);
+    sfx("pay");
+    refreshSafe();
+    return await settleSolvency(fromIdx, toIdx);
+  }
+  function refreshSafe() { if (S && S.started) renderAll(); }
+
+  async function settleSolvency(fromIdx, creditorIdx) {
+    const p = S.players[fromIdx];
+    while (p.cash < 0 && !p.bankrupt && !S.gameOver) {
+      if (p.isAI) {
+        aiLiquidate(p);
+        if (p.cash < 0) {
+          doBankrupt(p, creditorIdx);
+          saveGame(); renderAll();
+          return false;
+        }
+        saveGame(); renderAll();
+      } else {
+        S.debt = { owner: p.id, creditor: creditorIdx };
+        renderAll(); saveGame();
+        await new Promise(res => debtWaiters.push(res));
+        S.debt = null;
+        renderAll(); saveGame();
+      }
+    }
+    return !p.bankrupt;
+  }
+  function clearDebt() {
+    if (!S.debt) return;
+    const p = S.players[S.debt.owner];
+    if (p.cash < 0) { toast("现金仍为负数，请继续卖房或抵押"); return; }
+    S.debt = null;
+    const ws = debtWaiters.splice(0);
+    ws.forEach(r => r(true));
+    renderAll(); saveGame();
+    scheduleAi();
+  }
+  function resolveHumanBankrupt(p) {
+    const cred = S.debt ? S.debt.creditor : -1;
+    S.debt = null;
+    doBankrupt(p, cred);
+    const ws = debtWaiters.splice(0);
+    ws.forEach(r => r(false));
+    renderAll(); saveGame();
+  }
+  function doBankrupt(p, creditorIdx) {
+    const debtCreditor = creditorIdx;
+    p.bankrupt = true; p.inJail = false; p.jailTurns = 0; p.cash = 0;
+    // 出狱卡退回牌堆
+    for (const c of p.jailCards) (c.deck === "chance" ? S.chanceDeck : S.chestDeck).push(c.ci);
+    p.jailCards = [];
+    const mine = ownedProperties(p.id);
+    for (const i of mine) {
+      if (debtCreditor != null && debtCreditor >= 0 && S.players[debtCreditor] && !S.players[debtCreditor].bankrupt && debtCreditor !== p.id) {
+        S.props[i].owner = debtCreditor; // 保留房屋/抵押状态移交债主
+      } else {
+        S.props[i] = { owner: null, houses: 0, mortgaged: false };
+      }
+    }
+    log(`「${p.name}」破产出局！${mine.length ? "剩余地产已移交" : ""}`, "important");
+    sfx("bad");
+    checkGameOver();
+  }
+  function checkGameOver() {
+    if (S.gameOver) return true;
+    const alive = S.players.filter(p => !p.bankrupt);
+    if (alive.length <= 1 && S.started) {
+      S.gameOver = true; S.winner = alive[0] ? alive[0].id : -1;
+      saveGame(); renderAll();
+      setTimeout(showGameOver, 500);
+      return true;
+    }
+    return false;
+  }
+
+  function canSellHouseOn(pIdx, i) {
+    const sp = SPACES[i], pr = S.props[i];
+    if (sp.type !== "prop" || pr.houses <= 0) return false;
+    const others = groupIndexes(sp.group).filter(x => x !== i).map(x => S.props[x].houses);
+    const maxOther = others.length ? Math.max(...others) : 0;
+    return pr.houses > maxOther;
+  }
+  function canBuildOn(pIdx, i, ignoreTurn) {
+    const sp = SPACES[i], pr = S.props[i];
+    if (sp.type !== "prop" || pr.owner !== pIdx) return false;
+    if (S.debt && S.debt.owner === pIdx) return false;
+    if (!ignoreTurn && (S.cur !== pIdx || S.players[S.cur].isAI !== prIsAI(pIdx))) { /* 仅由调用方做回合判断 */ }
+    if (!ownsGroup(pIdx, sp.group) || groupHasMortgage(sp.group) || pr.mortgaged || pr.houses >= 5) return false;
+    const minH = Math.min(...groupIndexes(sp.group).map(x => S.props[x].houses));
+    return pr.houses === minH;
+  }
+  function prIsAI(pIdx) { return S.players[pIdx].isAI; }
+  function canMortgage(pIdx, i) {
+    const sp = SPACES[i], pr = S.props[i];
+    if (pr.owner !== pIdx || pr.mortgaged) return false;
+    if (sp.type === "prop" && groupHouses(sp.group) > 0) return false;
+    return true;
+  }
+  function canUnmortgage(pIdx, i) {
+    const pr = S.props[i];
+    if (!pr.mortgaged) return false;
+    if (S.debt && S.debt.owner === pIdx) return false;
+    return S.players[pIdx].cash >= unmortgageCost(i);
+  }
+  function mortgageValue(i) { return Math.floor(SPACES[i].price / 2); }
+  function unmortgageCost(i) { return Math.ceil(mortgageValue(i) * 1.1); }
+
+  function doBuildHouse(pIdx, i) {
+    const p = S.players[pIdx];
+    if (!canBuildOn(pIdx, i)) { toast("需垄断整组同色地、无抵押且均匀加建"); return false; }
+    const cost = SPACES[i].house;
+    if (p.cash < cost) { toast("现金不足，无法盖房"); return false; }
+    p.cash -= cost; S.props[i].houses++;
+    log(`「${p.name}」在「${SPACES[i].name}」加建一栋房屋（当前 ${S.props[i].houses >= 5 ? "旅馆" : S.props[i].houses + " 房"}）`, "money");
+    sfx("coin");
+    renderAll(); saveGame();
+    return true;
+  }
+  function doSellHouse(pIdx, i) {
+    const p = S.players[pIdx];
+    if (!canSellHouseOn(pIdx, i)) { toast("需按同色组均匀出售房屋"); return false; }
+    const refund = Math.floor(SPACES[i].house / 2);
+    S.props[i].houses--; p.cash += refund;
+    log(`「${p.name}」出售「${SPACES[i].name}」一栋房屋，回收 ${fmt(refund)}`);
+    renderAll(); saveGame();
+    return true;
+  }
+  function doMortgage(pIdx, i) {
+    const p = S.players[pIdx];
+    if (!canMortgage(pIdx, i)) { toast("该色组上仍有房屋，须先出售全部房屋才能抵押"); return false; }
+    S.props[i].mortgaged = true; p.cash += mortgageValue(i);
+    log(`「${p.name}」抵押「${SPACES[i].name}」，获得 ${fmt(mortgageValue(i))}`);
+    sfx("coin");
+    renderAll(); saveGame();
+    return true;
+  }
+  function doUnmortgage(pIdx, i) {
+    const p = S.players[pIdx], cost = unmortgageCost(i);
+    if (!canUnmortgage(pIdx, i)) { toast("现金不足，无法赎回（需抵押价 +10% 利息）"); return false; }
+    p.cash -= cost; S.props[i].mortgaged = false;
+    log(`「${p.name}」花 ${fmt(cost)} 赎回「${SPACES[i].name}」`);
+    renderAll(); saveGame();
+    return true;
+  }
+  function autoHumanLiquidate(p) {
+    let guard = 0;
+    while (p.cash < 0 && guard++ < 80) {
+      // 优先卖有房屋且符合均匀出售的地（优先非垄断组）
+      const buildable = ownedProperties(p.id).filter(i => canSellHouseOn(p.id, i));
+      if (buildable.length) {
+        buildable.sort((a, b) => (ownsGroup(p.id, SPACES[a].group) ? 1 : 0) - (ownsGroup(p.id, SPACES[b].group) ? 1 : 0));
+        doSellHouse(p.id, buildable[0]); continue;
+      }
+      const morts = ownedProperties(p.id).filter(i => canMortgage(p.id, i));
+      if (morts.length) {
+        morts.sort((a, b) => SPACES[a].price - SPACES[b].price);
+        doMortgage(p.id, morts[0]); continue;
+      }
+      break;
+    }
+    if (p.cash < 0) toast("已无足够可变现资产，只能宣布破产了");
+  }
+  function aiLiquidate(p) {
+    autoHumanLiquidate(p);
+  }
+
+  // ── 移动与落点结算 ────────────────────────────────────────────────
+  async function animateMove(p, steps, forward, collectGo) {
+    for (let s = 0; s < steps; s++) {
+      if (forward) {
+        p.pos = (p.pos + 1) % 40;
+        if (p.pos === 0 && collectGo) {
+          p.cash += 200;
+          log(`「${p.name}」经过起点，领取 $200`, "money");
+          floatCash(p.id, 200);
+          sfx("coin");
+        }
+      } else {
+        p.pos = (p.pos + 39) % 40;
+      }
+      layoutTokens();
+      tone(300 + (s % 3) * 40, .03, "sine", .018);
+      await sleep(115);
+    }
+  }
+  function sendToJail(p) {
+    p.pos = 10; p.inJail = true; p.jailTurns = 0;
+    S.mustRoll = false; S.doubles = 0;
+    log(`「${p.name}」被送进监狱！`, "important");
+    flashSpace(10);
+  }
+
+  async function resolveLanding(p, diceSum, depth = 0, opt = {}) {
+    if (p.bankrupt || S.gameOver || depth > 5) return;
+    const i = p.pos, sp = SPACES[i], pr = S.props[i];
+    flashSpace(i);
+
+    if (sp.type === "go") {
+      log(`「${p.name}」停在起点，稍作休整`);
+    } else if (sp.type === "tax") {
+      log(`「${p.name}」落在「${sp.name}」，需缴纳 ${fmt(sp.amount)}`, "important");
+      await payBank(p, sp.amount);
+    } else if (sp.type === "jail") {
+      log(`「${p.name}」在监狱门口探监`);
+    } else if (sp.type === "free") {
+      log(`「${p.name}」在免费停车场小憩，无事发生`);
+    } else if (sp.type === "goto") {
+      sendToJail(p);
+      sfx("bad");
+      renderAll();
+      await sleep(500);
+      return;
+    } else if (sp.type === "chance" || sp.type === "chest") {
+      const isChance = sp.type === "chance";
+      const deck = isChance ? S.chanceDeck : S.chestDeck;
+      const ci = deck.shift();
+      const card = isChance ? CHANCE_CARDS[ci] : CHEST_CARDS[ci];
+      showCardBanner(isChance ? "机会" : "命运", card.text, isChance);
+      log(`「${p.name}」抽到${isChance ? "机会" : "命运"}牌：${card.text}`, "important");
+      sfx("coin");
+      await sleep(1050);
+      await applyCard(p, deck, ci, card, isChance ? "chance" : "chest", diceSum, depth);
+      hideCardBanner();
+      renderAll(); saveGame();
+      return;
+    } else {
+      if (pr.owner == null) {
+        // 无主地：可购买
+        const want = p.isAI ? await aiDecideBuy(p, i) : await humanBuyChoice(p, i);
+        if (want && !p.bankrupt) {
+          if (p.cash >= sp.price) {
+            p.cash -= sp.price;
+            pr.owner = p.id; pr.mortgaged = false; pr.houses = 0;
+            log(`「${p.name}」买下「${sp.name}」（${fmt(sp.price)}）`, "money");
+            sfx("coin");
+            if (ownsGroup(p.id, sp.group)) log(`「${p.name}」集齐了【${GROUPS[sp.group].name}】垄断色组！`, "important");
+            renderAll(); saveGame();
+          } else toast("现金不足，未能购买");
+        } else {
+          log(`「${p.name}」放弃购买「${sp.name}」`);
+        }
+      } else if (pr.owner === p.id) {
+        log(`「${p.name}」回到自己的产业「${sp.name}」`);
+      } else {
+        const owner = S.players[pr.owner];
+        if (pr.mortgaged) {
+          log(`「${sp.name}」已被抵押，「${p.name}」本次免付租金`);
+        } else {
+          let rent = calcRent(i, diceSum);
+          if (opt.railDouble && sp.type === "rail") rent *= 2;
+          log(`「${p.name}」踩中「${owner.name}」的「${sp.name}」，支付租金 ${fmt(rent)}`, "important");
+          await transferMoney(p.id, owner.id, rent);
+        }
+      }
+    }
+    renderAll();
+    saveGame();
+  }
+
+  async function applyCard(p, deck, ci, card, deckName, diceSum, depth) {
+    const finish = () => { if (ci != null && card.act !== "jailCard") deck.push(ci); };
+    if (card.act === "jailCard") {
+      p.jailCards.push({ deck: deckName, ci });
+      // 出狱卡不进牌堆循环，直到使用后归还
+      renderAll(); saveGame();
+      return;
+    }
+    finish();
+    if (card.act === "collectBank") {
+      p.cash += card.amt; floatCash(p.id, card.amt);
+      log(`「${p.name}」获得 ${fmt(card.amt)}`, "money"); sfx("coin");
+    } else if (card.act === "payBank") {
+      await payBank(p, card.amt);
+    } else if (card.act === "payEach") {
+      for (const o of S.players) {
+        if (o.id === p.id || o.bankrupt || p.bankrupt || S.gameOver) continue;
+        await transferMoney(p.id, o.id, card.amt);
+        if (p.bankrupt) break;
+      }
+    } else if (card.act === "collectEach") {
+      for (const o of S.players) {
+        if (o.id === p.id || o.bankrupt || p.bankrupt || S.gameOver) continue;
+        await transferMoney(o.id, p.id, card.amt);
+      }
+    } else if (card.act === "repair") {
+      let houses = 0, hotels = 0;
+      for (const i of ownedProperties(p.id)) {
+        const h = S.props[i].houses;
+        if (h >= 5) hotels++; else houses += h;
+      }
+      const cost = houses * card.perHouse + hotels * card.hotel;
+      log(`修缮费用核算：房屋 ${houses} 栋、旅馆 ${hotels} 座，共需 ${fmt(cost)}`);
+      if (cost > 0) await payBank(p, cost);
+    } else if (card.act === "moveTo") {
+      const steps = (card.to - p.pos + 40) % 40;
+      await animateMove(p, steps, true, true);
+      await resolveLanding(p, diceSum, depth + 1);
+    } else if (card.act === "back") {
+      await animateMove(p, card.amt, false, false);
+      await resolveLanding(p, diceSum, depth + 1);
+    } else if (card.act === "jail") {
+      sendToJail(p);
+      renderAll();
+    } else if (card.act === "nearestRail") {
+      let steps = 0;
+      while (!RAIL_INDEXES.includes((p.pos + steps) % 40)) steps++;
+      await animateMove(p, steps, true, true);
+      await resolveLanding(p, diceSum, depth + 1, { railDouble: true });
+    } else if (card.act === "nearestUtil") {
+      let steps = 0;
+      while (!UTIL_INDEXES.includes((p.pos + steps) % 40)) steps++;
+      await animateMove(p, steps, true, true);
+      const i = p.pos, pr = S.props[i];
+      const d = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+      S.lastDice = d; renderDice(d, false);
+      const fee = d[0] + d[1];
+      if (pr.owner != null && pr.owner !== p.id && !pr.mortgaged) {
+        const bill = fee * 10;
+        log(`公用事业特别计费：掷出 ${d[0]}+${d[1]}=${fee}，需付 ${fmt(bill)}`, "important");
+        await transferMoney(p.id, pr.owner, bill);
+      } else {
+        await resolveLanding(p, fee || diceSum, depth + 1);
+      }
+    }
+    renderAll();
+    saveGame();
+  }
+
+  function showCardBanner(tag, text, isChance) {
+    const st = $("cardStage");
+    st.classList.toggle("chest", !isChance);
+    $("csTag").textContent = tag;
+    $("csText").textContent = text;
+    st.classList.add("show");
+  }
+  function hideCardBanner() { $("cardStage").classList.remove("show"); }
+
+  // 人类购买决策（Promise）
+  function humanBuyChoice(p, i) {
+    return new Promise(resolve => {
+      modalLock = true;
+      const sp = SPACES[i];
+      const affordable = p.cash >= sp.price;
+      openModal(`
+        <h2>购入「${sp.name}」？</h2>
+        <div class="sub">此地目前无人持有，放弃后留在原地等待下一位买家。</div>
+        ${deedHtml(i)}
+        <div class="stat-pills">
+          <span>你的现金：<b>${fmt(p.cash)}</b></span>
+          <span>购买后剩余：<b style="color:${affordable ? "inherit" : "var(--seal)"}">${fmt(p.cash - sp.price)}</b></span>
+        </div>
+        <div class="row-center" style="display:flex;gap:10px;justify-content:center">
+          <button class="btn btn-primary" id="buyYes" ${affordable ? "" : "disabled"}>购买 ${fmt(sp.price)}</button>
+          <button class="btn" id="buyNo">放弃</button>
+        </div>
+      `, true);
+      $("buyYes").onclick = () => { modalLock = false; hideModal(); renderAll(); resolve(true); };
+      $("buyNo").onclick = () => { modalLock = false; hideModal(); renderAll(); resolve(false); };
+    });
+  }
+
+  async function aiDecideBuy(p, i) {
+    await sleep(420);
+    const sp = SPACES[i];
+    if (p.cash - sp.price < 80) return false;
+    let want = true;
+    // 判断能否凑齐色组或狙击对手
+    const gMembers = groupIndexes(sp.group);
+    const myOwned = gMembers.filter(x => S.props[x].owner === p.id).length;
+    if (myOwned >= 1) want = true;
+    else if (p.cash - sp.price < 220 && sp.type === "prop") want = sp.group !== "brown";
+    return want && p.cash >= sp.price;
+  }
+
+  // ── 掷骰与回合推进 ────────────────────────────────────────────────
+  async function rollDiceVisual() {
+    sfx("dice");
+    const d1 = $("die1"), d2 = $("die2");
+    d1.classList.add("rolling"); d2.classList.add("rolling");
+    for (let k = 0; k < 7; k++) {
+      renderDice([1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)], true);
+      await sleep(55);
+    }
+    d1.classList.remove("rolling"); d2.classList.remove("rolling");
+    const dice = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+    S.lastDice = dice;
+    renderDice(dice, false);
+    return dice;
+  }
+
+  async function performRoll(p) {
+    if (S.gameOver || p.bankrupt) return;
+    uiBusy = true;
+    S.mustRoll = false;
+    renderAll();
+    try {
+      const wasInJail = p.inJail;
+      const dice = await rollDiceVisual();
+      const sum = dice[0] + dice[1];
+      const isDouble = dice[0] === dice[1];
+      $("centerHint").textContent = `${dice[0]} + ${dice[1]} = ${sum} 点${isDouble ? "（双数！）" : ""}`;
+
+      if (wasInJail) {
+        if (isDouble) {
+          p.inJail = false; p.jailTurns = 0;
+          log(`「${p.name}」掷出双数（${dice[0]}+${dice[1]}），成功出狱！`, "important");
+          await animateMove(p, sum, true, true);
+          await resolveLanding(p, sum, 0);
+          S.mustRoll = false; S.doubles = 0;
+        } else {
+          p.jailTurns++;
+          if (p.jailTurns >= 3) {
+            log(`「${p.name}」第三次未掷出双数，强制支付 $50 后移动 ${sum} 格`, "important");
+            p.cash -= 50; p.inJail = false; p.jailTurns = 0;
+            const ok = await settleSolvency(p.id, -1);
+            if (ok && !p.bankrupt) {
+              await animateMove(p, sum, true, true);
+              await resolveLanding(p, sum, 0);
+            }
+          } else {
+            log(`「${p.name}」未掷出双数（${dice[0]}+${dice[1]}），继续留在狱中`);
+          }
+          S.mustRoll = false; S.doubles = 0;
+        }
+      } else {
+        log(`「${p.name}」掷出 ${dice[0]}+${dice[1]}=${sum}`);
+        await animateMove(p, sum, true, true);
+        await resolveLanding(p, sum, 0);
+        if (!S.gameOver && !p.bankrupt) {
+          if (p.inJail) {
+            S.mustRoll = false; S.doubles = 0;
+          } else if (isDouble) {
+            S.doubles++;
+            if (S.doubles >= 3) {
+              log(`「${p.name}」连续掷出 3 次双数（超速），直接进监狱！`, "important");
+              sendToJail(p);
+              S.mustRoll = false;
+            } else {
+              S.mustRoll = true;
+              log(`「${p.name}」掷出双数，获得额外一次掷骰机会`);
+            }
+          } else {
+            S.doubles = 0; S.mustRoll = false;
+          }
+        }
+      }
+    } finally {
+      uiBusy = false;
+      renderAll(); saveGame();
+    }
+  }
+
+  function canHumanRollNow() {
+    const p = curPlayer();
+    return S && S.started && !S.gameOver && !uiBusy && p && !p.isAI && !p.bankrupt && S.mustRoll && !(S.debt && S.debt.owner === p.id);
+  }
+  async function onHumanRoll() {
+    if (!canHumanRollNow()) return;
+    const p = curPlayer();
+    await performRoll(p);
+    if (S.gameOver) return;
+    if (curPlayer().bankrupt) { nextTurn(); return; }
+    renderAll();
+  }
+  async function onHumanJailExitPay() {
+    if (!canHumanRollNow()) return;
+    const p = curPlayer();
+    if (p.cash < 50) return;
+    p.cash -= 50; p.inJail = false; p.jailTurns = 0;
+    log(`「${p.name}」缴纳 $50 罚款提前出狱`, "money");
+    renderAll(); saveGame();
+    await performRoll(p);
+  }
+  async function onHumanJailCard() {
+    if (!canHumanRollNow()) return;
+    const p = curPlayer();
+    if (!p.jailCards.length) return;
+    const c = p.jailCards.pop();
+    (c.deck === "chance" ? S.chanceDeck : S.chestDeck).push(c.ci);
+    p.inJail = false; p.jailTurns = 0;
+    log(`「${p.name}」使用免费出狱卡离开监狱`);
+    renderAll(); saveGame();
+    await performRoll(p);
+  }
+  function onEndTurn() {
+    const p = curPlayer();
+    if (!S || S.gameOver || uiBusy || !p || p.isAI || S.mustRoll || p.cash < 0 || (S.debt && S.debt.owner === p.id)) return;
+    nextTurn();
+  }
+  function nextTurn() {
+    if (S.gameOver) return;
+    let guard = 0;
+    do {
+      S.cur = (S.cur + 1) % S.players.length;
+      if (S.cur === 0) log(`— 新一轮开始 —`);
+      guard++;
+    } while (S.players[S.cur].bankrupt && guard < 12);
+    S.mustRoll = true; S.doubles = 0; S.turnNo++;
+    $("centerHint").textContent = "掷骰买地 · 收租致富";
+    renderAll(); saveGame();
+    scheduleAi();
+  }
+
+  // ── AI 决策与回合 ─────────────────────────────────────────────────
+  function scheduleAi() {
+    if (aiScheduled || aiRunning || uiBusy || !S || !S.started || S.gameOver) return;
+    const p = curPlayer();
+    if (!p || !p.isAI || p.bankrupt) return;
+    aiScheduled = true;
+    setTimeout(async () => {
+      aiScheduled = false;
+      if (!S || S.gameOver || uiBusy || !curPlayer().isAI || curPlayer().bankrupt) return;
+      await runAiTurn();
+    }, 520 / SPEED);
+  }
+
+  function aiKeepCashReserve(p) {
+    // 资金宽裕程度决定盖房/赎回的积极性
+    return p.cash > 900 ? 240 : p.cash > 600 ? 320 : 380;
+  }
+  function aiManagePortfolio(p, isPost) {
+    // 1. 负现金先清算
+    if (p.cash < 0) aiLiquidate(p);
+    // 2. 赎回优质抵押地
+    for (const i of ownedProperties(p.id)) {
+      const cost = unmortgageCost(i);
+      if (canUnmortgage(p.id, i) && p.cash - cost > 320 && (ownsGroup(p.id, SPACES[i].group) || SPACES[i].type === "rail")) {
+        doUnmortgage(p.id, i);
+      }
+    }
+    // 3. 盖房：在垄断色组里均匀加建，保留安全现金
+    let built = 0, guard = 0;
+    while (guard++ < 20 && built < (isPost ? 2 : 3)) {
+      const reserve = aiKeepCashReserve(p);
+      const cands = [];
+      for (const gKey of Object.keys(GROUPS)) {
+        if (GROUPS[gKey].size > 4 || gKey === "rail" || gKey === "util") continue;
+        if (!ownsGroup(p.id, gKey) || groupHasMortgage(gKey)) continue;
+        for (const i of groupIndexes(gKey)) {
+          if (canBuildOn(p.id, i, true)) cands.push(i);
+        }
+      }
+      if (!cands.length) break;
+      cands.sort((a, b) => S.props[a].houses - S.props[b].houses || SPACES[b].house - SPACES[a].house);
+      const pick = cands[0];
+      if (p.cash - SPACES[pick].house < reserve) break;
+      doBuildHouse(p.id, pick);
+      built++;
+    }
+  }
+  function aiShouldExitJailEarly(p) {
+    // 前期积极出狱买地；后期若场上有大量对手高地，宁可在狱中避风头
+    const oppHotels = S.props.reduce((n, pr, i) => n + (pr.owner != null && pr.owner !== p.id && !S.players[pr.owner].bankrupt ? pr.houses : 0), 0);
+    return S.turnNo <= 24 || oppHotels < 8;
+  }
+
+  async function runAiTurn() {
+    if (aiRunning || S.gameOver) return;
+    const p = curPlayer();
+    if (!p || !p.isAI || p.bankrupt) return;
+    aiRunning = true;
+    uiBusy = true;
+    renderAll();
+    try {
+      await sleep(500);
+      aiManagePortfolio(p, false);
+      renderAll();
+      if (p.cash < 0) {
+        // 仍在破产边缘则放弃本回合
+        if (!S.gameOver) { aiRunning = false; uiBusy = false; nextTurn(); return; }
+      }
+      if (p.inJail && !p.bankrupt) {
+        if (aiShouldExitJailEarly(p)) {
+          if (p.jailCards.length > 0) {
+            const c = p.jailCards.pop();
+            (c.deck === "chance" ? S.chanceDeck : S.chestDeck).push(c.ci);
+            p.inJail = false; p.jailTurns = 0;
+            log(`「${p.name}」打出免费出狱卡`);
+          } else if (p.cash >= 150) {
+            p.cash -= 50; p.inJail = false; p.jailTurns = 0;
+            log(`「${p.name}」支付 $50 提前出狱`);
+          }
+        }
+      }
+      uiBusy = false;
+      let rolls = 0;
+      while (S.mustRoll && !S.gameOver && !p.bankrupt && rolls++ < 8) {
+        await performRoll(p);
+        await sleep(320);
+      }
+      if (!S.gameOver && !p.bankrupt) {
+        uiBusy = true;
+        aiManagePortfolio(p, true);
+      }
+      await sleep(420);
+    } finally {
+      aiRunning = false;
+      uiBusy = false;
+      renderAll(); saveGame();
+    }
+    if (!S.gameOver) nextTurn();
+  }
+
+  // ── 地契展示与管理弹窗 ────────────────────────────────────────────
+  function deedHtml(i, compact) {
+    const sp = SPACES[i], pr = S ? S.props[i] : { owner: null, houses: 0, mortgaged: false };
+    const col = sp.group && GROUPS[sp.group] ? GROUPS[sp.group].color : "#4a4a48";
+    if (sp.type === "prop") {
+      const rows = [["租金", sp.rent[0]], ["拥有整组色地（空地）", sp.rent[0] * 2], ["带 1 栋房屋", sp.rent[1]], ["带 2 栋房屋", sp.rent[2]], ["带 3 栋房屋", sp.rent[3]], ["带 4 栋房屋", sp.rent[4]], ["旅馆（5）", sp.rent[5]]];
+      return `<div class="deed" style="--grp:${col}">
+        <div class="deed-head"><div class="d-en">${sp.en}</div><div class="d-cn">${sp.name}</div></div>
+        <div class="deed-body">
+          ${rows.map(r => `<div class="deed-row"><span>${r[0]}</span><b>${fmt(r[1])}</b></div>`).join("")}
+          <div class="deed-note"><span>房屋造价 ${fmt(sp.house)} / 栋</span><span>抵押价 ${fmt(Math.floor(sp.price / 2))}</span></div>
+        </div>
+      </div>`;
+    }
+    if (sp.type === "rail") {
+      return `<div class="deed" style="--grp:${col}">
+        <div class="deed-head"><div class="d-en">RAILROAD</div><div class="d-cn">${sp.name}</div></div>
+        <div class="deed-body">
+          ${[["拥有 1 座车站租金", "$25"], ["拥有 2 座车站租金", "$50"], ["拥有 3 座车站租金", "$100"], ["拥有 4 座车站租金", "$200"]].map(r => `<div class="deed-row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("")}
+          <div class="deed-note"><span>抵押价 $100</span><span>共 4 座车站</span></div>
+        </div>
+      </div>`;
+    }
+    if (sp.type === "util") {
+      return `<div class="deed" style="--grp:${col}">
+        <div class="deed-head"><div class="d-en">UTILITY</div><div class="d-cn">${sp.name}</div></div>
+        <div class="deed-body">
+          <div class="deed-row"><span>若对手拥有 1 家公用事业</span><b>付骰子点数 × 4</b></div>
+          <div class="deed-row"><span>若对手拥有 2 家公用事业</span><b>付骰子点数 × 10</b></div>
+          <div class="deed-note"><span>抵押价 $75</span><span>买下价 $150</span></div>
+        </div>
+      </div>`;
+    }
+    return `<div class="deed"><div class="deed-head" style="--grp:#3a3228"><div class="d-cn">${sp.name}</div></div><div class="deed-body">${sp.sub || ""}</div></div>`;
+  }
+
+  function openModal(html, lock = false) {
+    modalLock = lock;
+    $("modal").className = "modal" + (html.length > 2600 ? " wide" : "");
+    $("modal").innerHTML = html;
+    $("overlay").classList.add("show");
+    const cb = $("modal").querySelector(".m-close");
+    if (cb) cb.onclick = () => { if (!modalLock) hideModal(); };
+  }
+  function hideModal() {
+    if (modalLock) return;
+    $("overlay").classList.remove("show");
+    $("modal").innerHTML = "";
+  }
+  $("overlay").addEventListener("click", e => { if (e.target === $("overlay") && !modalLock) hideModal(); });
+
+  function showConfirm(title, desc, onOk) {
+    const prevLock = modalLock;
+    openModal(`
+      <h2>${esc(title)}</h2>
+      <div class="sub">${esc(desc)}</div>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button class="btn btn-primary" id="cfOk">确认</button>
+        <button class="btn" id="cfCancel">取消</button>
+      </div>
+    `);
+    modalLock = prevLock;
+    $("cfOk").onclick = () => { hideModal(); onOk(); };
+    $("cfCancel").onclick = () => hideModal();
+  }
+
+  function openDeedModal(i) {
+    if (!S || !S.started) {
+      // 开局界面下也可预览
+    }
+    const sp = SPACES[i], pr = S ? S.props[i] : { owner: null, houses: 0, mortgaged: false };
+    const owner = pr.owner != null && S ? S.players[pr.owner] : null;
+    const me = S ? S.players.find(p => !p.isAI) : null;
+    const isMine = me && pr.owner === me.id;
+    let actions = "";
+    if (isMine && !S.gameOver) {
+      const bOk = canBuildOn(me.id, i) && me.cash >= (sp.house || 0) && S.cur === me.id && !me.bankrupt;
+      const sOk = canSellHouseOn(me.id, i);
+      const mOk = canMortgage(me.id, i) && (S.cur === me.id || (S.debt && S.debt.owner === me.id));
+      const uOk = canUnmortgage(me.id, i) && S.cur === me.id;
+      actions = `<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px">
+        <button class="btn btn-sm btn-primary" id="dmBuild" ${bOk ? "" : "disabled"}>盖房 ${fmt(sp.house || 0)}</button>
+        <button class="btn btn-sm" id="dmSell" ${sOk ? "" : "disabled"}>卖房 +${fmt(Math.floor((sp.house || 0) / 2))}</button>
+        <button class="btn btn-sm" id="dmMort" ${mOk ? "" : "disabled"}>抵押 +${fmt(mortgageValue(i))}</button>
+        <button class="btn btn-sm" id="dmUnmort" ${uOk ? "" : "disabled"}>赎回 ${fmt(unmortgageCost(i))}</button>
+      </div>`;
+    }
+    const hLabel = pr.houses >= 5 ? "旅馆" : pr.houses + " 栋房";
+    openModal(`
+      <h2>地契详情</h2>
+      <div class="sub">${owner ? `持有人：${esc(owner.name)} · 状态：${pr.mortgaged ? "已抵押（免租）" : "正常收租"}` : "当前无主，落在该格可按标价购买"}</div>
+      ${sp.group && GROUPS[sp.group] ? `<div class="stat-pills"><span>所属色组：${GROUPS[sp.group].name}（共 ${GROUPS[sp.group].size} 块）</span>${sp.type === "prop" ? `<span>当前建筑：${hLabel}</span>` : ""}</div>` : ""}
+      ${deedHtml(i)}
+      ${actions}
+      <div style="text-align:center;margin-top:12px"><button class="btn btn-sm" id="dmClose">关闭</button></div>
+    `);
+    $("dmClose").onclick = () => hideModal();
+    if ($("dmBuild")) $("dmBuild").onclick = () => { if (doBuildHouse(me.id, i)) openDeedModal(i); };
+    if ($("dmSell")) $("dmSell").onclick = () => { if (doSellHouse(me.id, i)) openDeedModal(i); };
+    if ($("dmMort")) $("dmMort").onclick = () => { if (doMortgage(me.id, i)) openDeedModal(i); };
+    if ($("dmUnmort")) $("dmUnmort").onclick = () => { if (doUnmortgage(me.id, i)) openDeedModal(i); };
+  }
+
+  function openManageModal() {
+    const me = S.players.find(p => !p.isAI && !p.bankrupt);
+    if (!me) { toast("你已不在本局"); return; }
+    const myProps = ownedProperties(me.id);
+    const renderContent = () => {
+      if (!myProps.length) return `<div class="sub" style="text-align:center;padding:20px 0">你还没有任何地产，快去掷骰圈地吧。</div>`;
+      const groups = [...new Set(myProps.map(i => SPACES[i].group || "other"))];
+      return groups.map(gKey => {
+        const g = GROUPS[gKey] || { name: "其他", color: "#888" };
+        const idxs = myProps.filter(i => SPACES[i].group === gKey);
+        const mono = spIsMono(gKey);
+        const totalH = groupHouses(gKey);
+        const headHint = gKey === "rail" || gKey === "util" ? "" : (mono ? `<span style="color:var(--green)">已垄断 · 可盖房</span>` : `<span style="color:var(--ink-soft)">${idxs.length}/${g.size} 块</span>`);
+        return `<div class="mg-group">
+          <div class="mg-ghead"><span class="g-left"><i class="g-color" style="background:${g.color}"></i>${g.name}</span>${headHint}</div>
+          ${idxs.map(i => {
+            const sp = SPACES[i], pr = S.props[i];
+            const bOk = S.cur === me.id && canBuildOn(me.id, i) && me.cash >= (sp.house || 0);
+            const sOk = canSellHouseOn(me.id, i);
+            const mOk = canMortgage(me.id, i) && (S.cur === me.id || (S.debt && S.debt.owner === me.id));
+            const uOk = canUnmortgage(me.id, i) && S.cur === me.id;
+            const hDots = sp.type === "prop" ? `<span class="house-dots-inline">${pr.houses >= 5 ? '<i class="hotel"></i>' : Array.from({length: pr.houses}, () => "<i></i>").join("")}</span>` : "";
+            const rentNow = sp.type === "prop" ? `当前租金 ${fmt(calcRent(i, 0))}` : `当前租金 ${fmt(calcRent(i, 7))}${sp.type === "util" ? "（按 7 点估）" : ""}`;
+            return `<div class="mg-row">
+              <div class="mg-info">
+                <div class="mg-name">${sp.name} ${hDots}</div>
+                <div class="mg-sub">${rentNow} · 抵押价 ${fmt(mortgageValue(i))}</div>
+              </div>
+              <div class="mg-btns">
+                ${sp.type === "prop" ? `<button class="btn btn-sm btn-primary" data-mg="b" data-i="${i}" ${bOk ? "" : "disabled"}>建房 ${sp.house}</button>
+                <button class="btn btn-sm" data-mg="s" data-i="${i}" ${sOk ? "" : "disabled"}>卖房 +${Math.floor(sp.house / 2)}</button>` : ""}
+                ${pr.mortgaged
+                  ? `<button class="btn btn-sm" data-mg="u" data-i="${i}" ${uOk ? "" : "disabled"}>赎回 ${unmortgageCost(i)}</button>`
+                  : `<button class="btn btn-sm" data-mg="m" data-i="${i}" ${mOk ? "" : "disabled"}>抵押 +${mortgageValue(i)}</button>`}
+              </div>
+            </div>`;
+          }).join("")}
+        </div>`;
+      }).join("");
+    };
+    function spIsMono(gKey) { return (gKey === "rail" || gKey === "util") ? false : ownsGroup(me.id, gKey); }
+
+    const prevLock = modalLock;
+    openModal(`
+      <button class="m-close">×</button>
+      <h2>我的资产与地产管理</h2>
+      <div class="sub">持有现金 <b>${fmt(me.cash)}</b> · 总资产估值约 ${fmt(playerNetWorth(me.id))} ${S.cur === me.id ? "· 轮到你行动" : "· 建房/抵押通常需在己方回合（欠款筹钱除外）"}</div>
+      ${S.debt && S.debt.owner === me.id ? `<div class="debt-box" style="margin-bottom:12px"><div class="d-title">欠债处理中：请把现金提升至 $0 以上</div><div class="d-sub">当前现金 ${fmt(me.cash)}，可在下方卖房或抵押，也可一键筹钱。</div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-sm" id="mgAuto">一键筹钱</button><button class="btn btn-sm btn-primary" id="mgClearDebt" ${me.cash >= 0 ? "" : "disabled"}>债务已清</button></div></div>` : ""}
+      <div id="mgBody">${renderContent()}</div>
+      <div style="text-align:center;margin-top:8px"><button class="btn btn-sm" id="mgClose">关闭</button></div>
+    `, prevLock);
+
+    const bindRows = () => {
+      $("modal").querySelectorAll("[data-mg]").forEach(btn => {
+        btn.onclick = () => {
+          const i = +btn.dataset.i, kind = btn.dataset.mg;
+          if (kind === "b") doBuildHouse(me.id, i);
+          else if (kind === "s") doSellHouse(me.id, i);
+          else if (kind === "m") doMortgage(me.id, i);
+          else if (kind === "u") doUnmortgage(me.id, i);
+          $("mgBody").innerHTML = renderContent();
+          bindRows();
+          refreshSafe();
+          // 更新顶部现金文字
+          const subEl = $("modal").querySelector(".sub");
+          if (subEl) subEl.innerHTML = `持有现金 <b>${fmt(me.cash)}</b> · 总资产估值约 ${fmt(playerNetWorth(me.id))}`;
+        };
+      });
+      if ($("mgAuto")) $("mgAuto").onclick = () => { autoHumanLiquidate(me); openManageModal(); };
+      if ($("mgClearDebt")) $("mgClearDebt").onclick = () => { clearDebt(); hideModal(); };
+      if ($("mgClose")) $("mgClose").onclick = () => { if (S.debt && me.cash < 0) toast("请先筹钱还清欠款或破产认输"); else hideModal(); };
+    };
+    bindRows();
+  }
+
+  // ── 交易系统 ──────────────────────────────────────────────────────
+  function tradableProps(pIdx) {
+    return ownedProperties(pIdx).filter(i => SPACES[i].type === "prop" ? groupHouses(SPACES[i].group) === 0 : true);
+  }
+  function tradeItemValue(i, viewerIdx, targetPropsSet) {
+    const sp = SPACES[i], pr = S.props[i];
+    let v = pr.mortgaged ? sp.price * 0.42 : sp.price;
+    if (sp.type === "prop") {
+      const gIdxs = groupIndexes(sp.group);
+      const viewerOwned = gIdxs.filter(x => S.props[x].owner === viewerIdx).length;
+      const alreadyOwnedByViewer = S.props[i].owner === viewerIdx;
+      const wouldOwn = viewerOwned + (alreadyOwnedByViewer ? 0 : 1);
+      if (wouldOwn === gIdxs.length) v *= 2.35;          // 帮买家凑齐垄断，价值大增
+      else if (wouldOwn >= 2) v *= 1.42;                  // 接近垄断
+      else if (viewerOwned === 0 && targetPropsSet && gIdxs.some(x => !alreadyOwnedByViewer && S.props[x].owner != null && S.props[x].owner !== viewerIdx && gIdxs.filter(y => S.props[y].owner === S.props[x].owner).length >= 1)) v *= 1.05;
+      v += pr.houses * sp.house * 0.75;
+    } else if (sp.type === "rail") {
+      v *= 1 + countOwnedOfType(viewerIdx, "rail") * 0.14;
+    }
+    return v;
+  }
+  function aiEvaluateTrade(aiIdx, giveProps, giveCash, giveJail, getProps, getCash, getJail) {
+    const aiPropsSet = new Set(ownedProperties(aiIdx));
+    let gainVal = getCash - giveCash + (getJail - giveJail) * 45;
+    const getSet = new Set(getProps);
+    for (const i of getProps) gainVal += tradeItemValue(i, aiIdx, getSet);
+    const giveSet = new Set(giveProps);
+    for (const i of giveProps) gainVal -= tradeItemValue(i, aiIdx, giveSet);
+    // 若交易会帮人类凑齐垄断，AI 明显抵触
+    const humanIdx = S.players.find(p => !p.isAI).id;
+    for (const i of giveProps) {
+      const g = SPACES[i].group;
+      if (g && g !== "rail" && g !== "util") {
+        const total = groupIndexes(g).length;
+        const humanNow = groupIndexes(g).filter(x => S.props[x].owner === humanIdx).length + 1;
+        if (humanNow === total) gainVal -= SPACES[i].price * 0.8;
+      }
+    }
+    return gainVal;
+  }
+
+  function openTradeModal() {
+    const me = S.players.find(p => !p.isAI);
+    if (!me || me.bankrupt || S.gameOver) return;
+    if (S.debt) { toast("请先处理完欠款再进行交易"); return; }
+    if (S.cur !== me.id || uiBusy) { toast("请在你自己的回合且行动结束时发起交易"); return; }
+    const ais = S.players.filter(p => p.isAI && !p.bankrupt);
+    if (!ais.length) { toast("场上没有可交易的对手了"); return; }
+
+    let targetIdx = ais[0].id;
+    const tProps = new Set(), gProps = new Set();
+    let tCash = 0, gCash = 0, tJail = 0, gJail = 0;
+
+    const renderTrade = (feedback = "") => {
+      const ai = S.players[targetIdx];
+      const myList = tradableProps(me.id);
+      const aiList = tradableProps(ai.id);
+      const chip = (i, mine) => {
+        const sp = SPACES[i];
+        const sel = mine ? tProps.has(i) : gProps.has(i);
+        const col = GROUPS[sp.group].color;
+        return `<button class="pchip ${sel ? "sel" : ""}" data-side="${mine ? "t" : "g"}" data-i="${i}">
+          <span class="cbar" style="background:${col}"></span><span>${sp.name}</span><span class="cprice">${fmt(sp.price)}</span>
+        </button>`;
+      };
+      openModal(`
+        <button class="m-close">×</button>
+        <h2>发起交易</h2>
+        <div class="sub">同色组上还有房屋时须先卖房才能交易该组地契。勾选后点击提议，对方电脑会自行评估报价。</div>
+        <div class="seg" style="margin-bottom:14px" id="tradeTargets">
+          ${ais.map(a => `<button data-ai="${a.id}" class="${a.id === targetIdx ? "on" : ""}">${esc(a.name)}</button>`).join("")}
+        </div>
+        <div class="trade-cols">
+          <div class="trade-box">
+            <h3><span>我给出的</span><span style="color:var(--seal);font-weight:400">现金 ${fmt(me.cash)}</span></h3>
+            <label style="font-size:12px;color:var(--ink-soft)">支付现金：<input class="input" id="tCashIn" type="number" min="0" max="${me.cash}" value="${tCash}" style="margin-top:4px;padding:6px 8px"></label>
+            ${tJail < me.jailCards.length || me.jailCards.length ? `<div style="margin-top:8px"><button class="btn btn-sm ${tJail > 0 ? "btn-primary" : ""}" id="tJailBtn">出狱卡 ${tJail}/${me.jailCards.length}</button></div>` : ""}
+            <div class="chip-list">${myList.length ? myList.map(i => chip(i, true)).join("") : '<div class="sub" style="margin:6px 0">无可交易地契</div>'}</div>
+          </div>
+          <div class="trade-box">
+            <h3><span>希望对方给出</span><span style="color:var(--seal);font-weight:400">现金 ${fmt(ai.cash)}</span></h3>
+            <label style="font-size:12px;color:var(--ink-soft)">索要现金：<input class="input" id="gCashIn" type="number" min="0" max="${ai.cash}" value="${gCash}" style="margin-top:4px;padding:6px 8px"></label>
+            ${ai.jailCards.length || tJail ? `<div style="margin-top:8px"><button class="btn btn-sm ${gJail > 0 ? "btn-primary" : ""}" id="gJailBtn">索要出狱卡 ${gJail}/${ai.jailCards.length}</button></div>` : ""}
+            <div class="chip-list">${aiList.length ? aiList.map(i => chip(i, false)).join("") : '<div class="sub" style="margin:6px 0">对方暂无可交易地契</div>'}</div>
+          </div>
+        </div>
+        ${feedback ? `<div style="margin:12px 0;padding:10px 12px;border-radius:8px;font-size:13px;background:rgba(181,56,43,.08);color:var(--seal);font-weight:600">${esc(feedback)}</div>` : ""}
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:16px">
+          <button class="btn btn-primary" id="tradeSubmit">提出报价</button>
+          <button class="btn" id="tradeCancel">取消</button>
+        </div>
+      `);
+      modalLock = false;
+      $("tradeCancel").onclick = () => hideModal();
+      $("tradeTargets").querySelectorAll("button").forEach(b => {
+        b.onclick = () => {
+          tCash = Math.max(0, Math.min(me.cash, +$("tCashIn").value || 0));
+          gCash = Math.max(0, Math.min(S.players[+b.dataset.ai].cash, +$("gCashIn").value || 0));
+          targetIdx = +b.dataset.ai; tProps.clear(); gProps.clear(); tJail = 0; gJail = 0;
+          renderTrade();
+        };
+      });
+      $("modal").querySelectorAll(".pchip").forEach(ch => {
+        ch.onclick = () => {
+          const i = +ch.dataset.i, set = ch.dataset.side === "t" ? tProps : gProps;
+          if (set.has(i)) set.delete(i); else set.add(i);
+          renderTrade();
+        };
+      });
+      const saveCashInputs = () => {
+        tCash = Math.max(0, Math.min(me.cash, Math.floor(+$("tCashIn").value || 0)));
+        gCash = Math.max(0, Math.min(ai.cash, Math.floor(+$("gCashIn").value || 0)));
+        tJail = Math.max(0, Math.min(me.jailCards.length, tJail));
+        gJail = Math.max(0, Math.min(ai.jailCards.length, gJail));
+      };
+      $("tCashIn").onchange = saveCashInputs;
+      $("gCashIn").onchange = saveCashInputs;
+      if ($("tJailBtn")) $("tJailBtn").onclick = () => { tJail = tJail > 0 ? 0 : Math.min(1, me.jailCards.length); saveCashInputs(); renderTrade(); };
+      if ($("gJailBtn")) $("gJailBtn").onclick = () => { gJail = gJail > 0 ? 0 : Math.min(1, ai.jailCards.length); saveCashInputs(); renderTrade(); };
+
+      $("tradeSubmit").onclick = async () => {
+        saveCashInputs();
+        if (!tProps.size && !gProps.size && !tCash && !gCash && !tJail && !gJail) { toast("报价单还是空的"); return; }
+        if (tCash > me.cash || gCash > ai.cash) { toast("出价现金超出余额"); return; }
+        const tp = [...tProps], gp = [...gProps];
+        const evalGain = aiEvaluateTrade(targetIdx, gp, gCash, gJail, tp, tCash, tJail);
+        const btn = $("tradeSubmit");
+        btn.disabled = true; btn.textContent = "对方考虑中…";
+        await sleep(650);
+        if (S.gameOver || ai.bankrupt) { hideModal(); return; }
+        if (evalGain >= -8 && ai.cash - gCash >= 0 && me.cash - tCash >= 0) {
+          // 成交
+          me.cash -= tCash; ai.cash += tCash; ai.cash -= gCash; me.cash += gCash;
+          for (const i of tp) S.props[i].owner = targetIdx;
+          for (const i of gp) S.props[i].owner = me.id;
+          const giveJ = me.jailCards.splice(0, tJail);
+          ai.jailCards.push(...giveJ);
+          const getJ = ai.jailCards.splice(0, gJail);
+          me.jailCards.push(...getJ);
+          log(`你与「${ai.name}」达成交易！我出 ${tp.length} 块地/${fmt(tCash)}，换得对方 ${gp.length} 块地/${fmt(gCash)}`, "important");
+          sfx("coin");
+          renderAll(); saveGame();
+          hideModalForce();
+          toast(`「${ai.name}」同意了报价，交易完成！`);
+          openTradeSummaryModal(ai.name, tp, gp, tCash, gCash);
+        } else {
+          const reason = evalGain < -120 ? "对方觉得报价差得太远，直接拒绝了。" : "对方觉得这笔买卖自己吃亏了，摇摇头拒绝了。";
+          renderTrade(reason);
+        }
+      };
+    };
+    renderTrade();
+  }
+  function openTradeSummaryModal(name, tp, gp, tc, gc) {
+    openModal(`
+      <h2>交易达成</h2>
+      <div class="sub">你与「${esc(name)}」握手成交</div>
+      <div class="deed-body" style="border:1px solid var(--line);border-radius:8px;margin-bottom:14px">
+        <div class="deed-row"><span>你付出</span><b>${fmt(tc)}${tp.length ? " + 地契：" + tp.map(i => SPACES[i].name).join("、") : ""}</b></div>
+        <div class="deed-row"><span>你获得</span><b style="color:var(--green)">${fmt(gc)}${gp.length ? " + 地契：" + gp.map(i => SPACES[i].name).join("、") : ""}</b></div>
+      </div>
+      <div style="text-align:center"><button class="btn btn-primary" id="tSumOk">好的</button></div>
+    `);
+    $("tSumOk").onclick = () => hideModal();
+  }
+
+  // ── 规则、开始、终局弹窗 ──────────────────────────────────────────
+  function openRulesModal() {
+    openModal(`
+      <button class="m-close">×</button>
+      <h2>玩法规则</h2>
+      <div class="sub">经典大富翁规则 · 和电脑比谁先垄断全场</div>
+      <div class="rules-list"><ul>
+        <li><b>起点与掷骰</b>：每人初始 $1500，经过或停在起点领 $200。掷出双数可再掷一次，连续 3 次双数直接进监狱。</li>
+        <li><b>买地与垄断</b>：踩到无主地产可按标价购买；集齐同一颜色组的全部地块即为「垄断」，空地租金翻倍。</li>
+        <li><b>盖房收租</b>：垄断整组且组内无抵押时，可在自己回合盖房（需均匀加建），最多 4 栋房后升级为旅馆（第 5 级）。租金随地价与房屋数上涨。</li>
+        <li><b>抵押与赎回</b>：缺现金时可抵押地产（获得半价现金，抵押期间不收租；同组有房屋时须先卖光房屋）。赎回需支付抵押价 +10% 利息。</li>
+        <li><b>交易</b>：轮到你行动时可与存活电脑交易地契、现金与出狱卡；地契所在色组有房屋时需先出售。</li>
+        <li><b>监狱</b>：踩到「去监狱」或连续三双直接入狱（不经过起点）。狱中可花 $50、用出狱卡或掷出双数离开；连续 3 次未出双数须付 $50 后按点数移动。</li>
+        <li><b>车站与公用事业</b>：车站拥有越多租金越高（$25/$50/$100/$200）；公用事业按对手骰子点数的 4 倍或 10 倍收租。</li>
+        <li><b>破产胜负</b>：付不起钱时须卖房或抵押还债；资不抵债即破产，地产移交债主（或归还银行）。最后留在场上的人获胜！</li>
+      </ul></div>
+    `);
+  }
+
+  function openSetup() {
+    const saved = loadSave();
+    const prevName = localStorage.getItem(NAME_KEY) || "";
+    let aiCount = 2;
+    openModal(`
+      <div style="text-align:center;margin-bottom:18px">
+        <div class="seal" style="margin:0 auto 10px">富</div>
+        <h2 style="font-size:28px">大富翁</h2>
+        <div class="sub" style="margin-bottom:0">掷骰买地 · 垄断盖房 · 成为最后的大赢家</div>
+      </div>
+      <div class="field">
+        <label>你的名字</label>
+        <input class="input" id="setupName" maxlength="10" placeholder="你" value="${esc(prevName)}">
+      </div>
+      <div class="field">
+        <label>电脑对手人数</label><br>
+        <div class="seg" id="aiSeg">
+          <button data-n="1" class="${aiCount === 1 ? "on" : ""}">1 位电脑</button>
+          <button data-n="2" class="${aiCount === 2 ? "on" : ""}">2 位电脑</button>
+          <button data-n="3" class="${aiCount === 3 ? "on" : ""}">3 位电脑</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:22px">
+        ${saved && saved.started && !saved.gameOver ? `<button class="btn btn-primary btn-block" id="setupResume">继续上次对局（第 ${saved.turnNo} 手）</button>` : ""}
+        <button class="btn ${saved && saved.started && !saved.gameOver ? "" : "btn-primary"} btn-block" id="setupStart">开始新对局</button>
+        <div style="text-align:center"><button class="btn btn-sm" id="setupRules" style="border:none;background:none;color:var(--ink-soft)">查看玩法规则</button></div>
+      </div>
+    `, true);
+    $("aiSeg").querySelectorAll("button").forEach(b => {
+      b.onclick = () => { aiCount = +b.dataset.n; $("aiSeg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };
+    });
+    if ($("setupResume")) $("setupResume").onclick = () => {
+      const s = loadSave();
+      if (s) { hideModalForce(); modalLock = false; hideModal(); restoreState(s); }
+    };
+    $("setupStart").onclick = () => {
+      const name = $("setupName").value.trim();
+      try { localStorage.setItem(NAME_KEY, name); } catch {}
+      modalLock = false; hideModal();
+      startNewGame(aiCount, name);
+    };
+    $("setupRules").onclick = () => {
+      // 在开局弹窗之上打开规则后需能返回，故直接替换并在底部带返回按钮
+      openModal(`
+        <h2>玩法规则</h2><div class="sub">精简版规则</div>
+        <div class="rules-list"><ul>
+          <li>初始 $1500，经过或停在起点领 $200；掷出双数再掷一次，连续 3 次双数入狱。</li>
+          <li>买下同色组全部地即「垄断」，空地租金翻倍；无抵押时可均匀盖房至旅馆。</li>
+          <li>缺钱可抵押（半价）或赎回（+10% 利息），也可在己方回合与其他电脑交易地契。</li>
+          <li>付不起钱时卖房/抵押还债，资不抵债即破产。最后存活者获胜。</li>
+        </ul></div>
+        <div style="text-align:center;margin-top:12px"><button class="btn btn-primary" id="backSetup">返回</button></div>
+      `, true);
+      $("backSetup").onclick = () => openSetup();
+    };
+  }
+  function hideModalForce() { modalLock = false; $("overlay").classList.remove("show"); $("modal").innerHTML = ""; }
+
+  function startNewGame(aiCount, name) {
+    S = newState(aiCount, name);
+    S.log = [];
+    logSeq = 1;
+    uiBusy = false; aiRunning = false; aiScheduled = false; debtWaiters = [];
+    gameOverShown = false;
+    log("新对局开始！每人初始资金 $1500，祝你旗开得胜。", "important");
+    buildTokens();
+    for (let i = 0; i < 40; i++) renderSpaceDynamic(i);
+    $("centerHint").textContent = "轮到你掷骰子";
+    renderAll();
+    saveGame();
+  }
+
+  function showGameOver() {
+    if (gameOverShown) return;
+    gameOverShown = true;
+    hideCardBanner();
+    sfx("win");
+    const w = S.winner >= 0 ? S.players[S.winner] : null;
+    const ranking = [...S.players].sort((a, b) => (a.bankrupt - b.bankrupt) || (playerNetWorth(b.id) - playerNetWorth(a.id)));
+    const rows = ranking.map((p, idx) => `<div class="deed-row" style="padding:7px 0;border-bottom:1px solid rgba(42,37,32,.08)">
+      <span>${idx + 1}. ${esc(p.name)} ${p.bankrupt ? "（已破产）" : ""}</span><b style="color:${p.id === S.winner ? "var(--green)" : "inherit"}">资产 ${fmt(playerNetWorth(p.id))}</b>
+    </div>`).join("");
+    openModal(`
+      <div style="text-align:center;margin-bottom:14px">
+        <div class="seal" style="margin:0 auto 10px;background:${w ? w.color : "var(--seal)"}">冠</div>
+        <h2 style="font-size:28px">${w ? (w.isAI ? w.name + " 获胜" : "你赢下了这局！") : "本局结束"}</h2>
+        <div class="sub">历经 ${S.turnNo} 手 · 地产大亨诞生</div>
+      </div>
+      <div style="margin-bottom:18px">${rows}</div>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button class="btn btn-primary" id="goAgain">再来一局</button>
+        <button class="btn" id="goBoard">看看棋盘</button>
+      </div>
+    `);
+    modalLock = false;
+    $("goAgain").onclick = () => { gameOverShown = false; hideModal(); openSetup(); };
+    $("goBoard").onclick = () => { hideModal(); };
+  }
+
+  // 顶部按钮事件
+  $("rulesBtn").onclick = () => openRulesModal();
+  $("restartBtn").onclick = () => {
+    if (S && S.started && !S.gameOver) showConfirm("开始新对局？", "当前进度已被自动保存到本地，但开始新局会覆盖它。", () => openSetup());
+    else openSetup();
+  };
+  $("manageBtn").onclick = () => openManageModal();
+  $("tradeBtn").onclick = () => openTradeModal();
+  $("deedQuickBtn").onclick = () => {
+    // 弹出可点选地契列表（按分组网格快速查看）
+    const items = PROP_INDEXES.map(i => `<button class="pchip" data-deed="${i}"><span class="cbar" style="background:${GROUPS[SPACES[i].group].color}"></span><span>${SPACES[i].name}</span><span class="cprice">${S.props[i].owner != null ? S.players[S.props[i].owner].name : "$" + SPACES[i].price}</span></button>`).join("");
+    openModal(`<button class="m-close">×</button><h2>全部产业一览</h2><div class="sub">点击任意产业查看地契；直接点击棋盘格子也可以。</div><div class="chip-list" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${items}</div>`);
+    $("modal").querySelectorAll("[data-deed]").forEach(b => b.onclick = () => openDeedModal(+b.dataset.deed));
+  };
+  function updateSoundBtn() {
+    $("soundBtn").innerHTML = muted
+      ? `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>`
+      : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14"/></svg>`;
+  }
+  $("soundBtn").onclick = () => { muted = !muted; try { localStorage.setItem("richness_mute", muted ? "1" : "0"); } catch {} updateSoundBtn(); };
+  updateSoundBtn();
+
+  // 初始化预览棋盘（开局弹窗背后的棋盘）
+  S = newState(2, "");
+  buildBoard();
+  for (let i = 0; i < 40; i++) renderSpaceDynamic(i);
+  buildTokens();
+  layoutTokens();
+  S = null;
+  openSetup();
+
+  // 供自动化测试读取的只读句柄（不影响玩法）
+  window.__rich = { get S() { return S; }, setSpeed(v) { SPEED = Math.max(0.02, v); }, isBusy: () => uiBusy || aiRunning || aiScheduled };
+})();
+</script>
+</body>
+</html>
