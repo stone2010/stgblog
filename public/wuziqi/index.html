@@ -791,37 +791,66 @@
     svg.addEventListener("pointerdown", e => onMove(e.clientX));
   }
 
-  // ── AI ──────────────────────────────────────────────────────────────
-  const PATTERNS = [
-    [/XXXXX/, 10000000],
-    [/\.XXXX\./, 1000000],
-    [/XX\.XX|X\.XXX|XXX\.X/, 120000],
-    [/(#|O)XXXX\.|\.XXXX(#|O)/, 100000],
-    [/\.\.XXX\.|\.XXX\.\./, 50000],
-    [/\.X\.XX\.|\.XX\.X\./, 45000],
-    [/(#|O)XXX\.|\.XXX(#|O)/, 8000],
-    [/\.XX\.\./, 3000],
-    [/(#|O)XX\.|\.XX(#|O)/, 800],
-  ];
-  function lineString(b, x, y, dx, dy, color) {
-    let s = "";
-    for (let i = -4; i <= 4; i++) {
-      if (i === 0) { s += "X"; continue; }
-      const nx = x + dx*i, ny = y + dy*i;
-      if (!inb(nx, ny)) { s += "#"; continue; }
-      const v = b[ny][nx];
-      s += v === EMPTY ? "." : (v === color ? "X" : "O");
+  // ── AI：三档独立棋力引擎（入门 / 熟手 / 高手）──────────────────────────
+  // 棋型精确查表：以落子点为中心的 9 格窗口（中心固定为己方，8 个邻格三进制编码，共 6561 种）
+  // 方向层级 t：0 空 / 1 弱二 / 2 活二 / 3 眠三(假活三) / 4 真活三 / 5 冲四(1个成五点) / 6 活四(≥2个成五点) / 7 成五
+  const TAB_V = new Int32Array(6561);
+  const TAB_T = new Uint8Array(6561);
+  const TAB_N = new Uint8Array(6561);
+  (function buildPatternTables() {
+    const L = new Array(9).fill(0);
+    const contig = (k) => {
+      let n = 1, j = k - 1;
+      while (j >= 0 && L[j] === 1) { n++; j--; }
+      j = k + 1;
+      while (j <= 8 && L[j] === 1) { n++; j++; }
+      return n;
+    };
+    const countWinOffsets = (cap) => {
+      let c = 0;
+      for (let k = 0; k <= 8; k++) {
+        if (L[k] !== 0) continue;
+        if (contig(k) >= 5) { c++; if (c >= cap) return c; }
+      }
+      return c;
+    };
+    for (let code = 0; code < 6561; code++) {
+      let rem = code;
+      for (let i = 0; i <= 8; i++) {
+        if (i === 4) { L[i] = 1; continue; }
+        L[i] = rem % 3; rem = (rem - L[i]) / 3;
+      }
+      let tier = 0, val = 0, nwin = 0;
+      if (contig(4) >= 5) { tier = 7; val = 1000000; }
+      else {
+        const nw = countWinOffsets(3);
+        if (nw >= 2) { tier = 6; val = 120000; nwin = nw; }
+        else if (nw === 1) { tier = 5; val = 9500; nwin = 1; }
+        else {
+          let live3 = false, s3 = false;
+          for (let k = 0; k <= 8; k++) {
+            if (L[k] !== 0) continue;
+            L[k] = 1;
+            const w = countWinOffsets(2);
+            L[k] = 0;
+            if (w >= 2) { live3 = true; break; }
+            if (w === 1) s3 = true;
+          }
+          if (live3) { tier = 4; val = 11000; }
+          else if (s3) { tier = 3; val = 1250; }
+          else {
+            let s = "";
+            for (let i = 0; i <= 8; i++) s += L[i] === 1 ? "X" : L[i] === 0 ? "." : "#";
+            if (/\.XX\.|\.X\.X\./.test(s)) { tier = 2; val = 460; }
+            else if (/XX|X\.X/.test(s)) { tier = 1; val = 85; }
+            else { tier = 0; val = 4; }
+          }
+        }
+      }
+      TAB_V[code] = val; TAB_T[code] = tier; TAB_N[code] = nwin;
     }
-    return s;
-  }
-  function pointScore(b, x, y, color) {
-    let total = 0;
-    for (const [dx, dy] of DIRS) {
-      const s = lineString(b, x, y, dx, dy, color);
-      for (const [re, val] of PATTERNS) if (re.test(s)) { total += val; break; }
-    }
-    return total;
-  }
+  })();
+
   function candidates(b) {
     const out = []; let has = false;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -836,40 +865,439 @@
     if (!has) return [[7, 7]];
     return out;
   }
-  function bestMove(b, color) {
-    const opp = other(color);
-    const cand = candidates(b);
-    if (!cand.length) return [7, 7];
-    const scored = cand.map(([x, y]) => {
-      const atk = pointScore(b, x, y, color), def = pointScore(b, x, y, opp);
-      return { x, y, atk, def, s: atk * 1.12 + def };
-    });
-    scored.sort((a, b2) => b2.s - a.s);
-    if (scored[0].atk >= 10000000) return scored[0];
-    const block = scored.find(c => c.def >= 10000000);
-    if (block) return block;
-    if (difficulty === "easy") {
-      const pool = scored.slice(0, Math.min(5, scored.length));
-      return pool[Math.floor(Math.random() * pool.length)];
-    }
-    if (difficulty === "hard") {
-      const top = scored.slice(0, Math.min(8, scored.length));
-      let best = top[0], bestVal = -Infinity;
-      for (const m of top) {
-        b[m.y][m.x] = color;
-        let oppBest = 0;
-        for (const [rx, ry] of candidates(b)) {
-          const v = pointScore(b, rx, ry, opp) * 1.12 + pointScore(b, rx, ry, color);
-          if (v > oppBest) oppBest = v;
-        }
-        b[m.y][m.x] = EMPTY;
-        const val = m.s - oppBest * 0.62;
-        if (val > bestVal) { bestVal = val; best = m; }
+
+  function dirCode(b, x, y, c, d) {
+    const dx = DIRS[d][0], dy = DIRS[d][1];
+    let code = 0, p = 1;
+    for (let o = -4; o <= 4; o++) {
+      if (o === 0) continue;
+      const nx = x + dx * o, ny = y + dy * o;
+      let v = 2;
+      if (inb(nx, ny)) {
+        const cv = b[ny][nx];
+        v = cv === EMPTY ? 0 : (cv === c ? 1 : 2);
       }
-      return best;
+      code += v * p; p *= 3;
     }
+    return code;
+  }
+
+  // 假想 c 落在空格 (x,y) 后的综合进攻分（纯读棋盘，不改状态）
+  function pointScoreAt(b, x, y, c) {
+    const i0 = dirCode(b, x, y, c, 0), i1 = dirCode(b, x, y, c, 1), i2 = dirCode(b, x, y, c, 2), i3 = dirCode(b, x, y, c, 3);
+    const t0 = TAB_T[i0], t1 = TAB_T[i1], t2 = TAB_T[i2], t3 = TAB_T[i3];
+    if (t0 === 7 || t1 === 7 || t2 === 7 || t3 === 7) return 10000000;
+    const nw = TAB_N[i0] + TAB_N[i1] + TAB_N[i2] + TAB_N[i3];
+    if (nw >= 2) return 900000 + (t0 === 6 ? 60000 : 0) + (t1 === 6 ? 30000 : 0);
+    const rush = (t0 === 5 ? 1 : 0) + (t1 === 5 ? 1 : 0) + (t2 === 5 ? 1 : 0) + (t3 === 5 ? 1 : 0);
+    const live3 = (t0 === 4 ? 1 : 0) + (t1 === 4 ? 1 : 0) + (t2 === 4 ? 1 : 0) + (t3 === 4 ? 1 : 0);
+    const s3 = (t0 === 3 ? 1 : 0) + (t1 === 3 ? 1 : 0) + (t2 === 3 ? 1 : 0) + (t3 === 3 ? 1 : 0);
+    let v = TAB_V[i0] + TAB_V[i1] + TAB_V[i2] + TAB_V[i3];
+    if (rush >= 1 && live3 >= 1) v += 150000;
+    else if (live3 >= 2) v += 76000;
+    if (s3 >= 2) v += 1500;
+    v += (14 - Math.abs(x - 7) - Math.abs(y - 7)) * 0.5;
+    return v;
+  }
+
+  // 落子后四连/成五分类：0 非冲四，1 单冲四(恰好1个成五点)，2 活四或双冲四(≥2成五点不可同时防)，3 直接五连
+  function fourKind(b, x, y, c) {
+    let single = 0;
+    for (let d = 0; d < 4; d++) {
+      const t = TAB_T[dirCode(b, x, y, c, d)];
+      if (t === 7) return 3;
+      if (t === 6) return 2;
+      if (t === 5) single++;
+    }
+    if (single >= 2) return 2;
+    return single === 1 ? 1 : 0;
+  }
+
+  function hasFiveAt(b, x, y, c) {
+    for (const [dx, dy] of DIRS) {
+      let n = 1;
+      for (const s of [-1, 1]) {
+        let i = 1;
+        while (inb(x + dx * s * i, y + dy * s * i) && b[y + dy * s * i][x + dx * s * i] === c) { n++; i++; }
+      }
+      if (n >= 5) return true;
+    }
+    return false;
+  }
+
+  function winCells(b, c, cap = 3) {
+    const out = [];
+    for (const [x, y] of candidates(b)) {
+      b[y][x] = c;
+      const w = hasFiveAt(b, x, y, c);
+      b[y][x] = EMPTY;
+      if (w) { out.push([x, y]); if (out.length >= cap) break; }
+    }
+    return out;
+  }
+  function firstWinCell(b, c) {
+    const w = winCells(b, c, 1);
+    return w.length ? w[0] : null;
+  }
+
+  // 找到造成单冲四的那条线及唯一成五点
+  function fourBlockPoint(b, x, y, c) {
+    for (let d = 0; d < 4; d++) {
+      const dx = DIRS[d][0], dy = DIRS[d][1];
+      const t = TAB_T[dirCode(b, x, y, c, d)];
+      if (t !== 5) continue;
+      for (let o = -4; o <= 4; o++) {
+        const nx = x + dx * o, ny = y + dy * o;
+        if (!inb(nx, ny) || b[ny][nx] !== EMPTY) continue;
+        b[ny][nx] = c;
+        const ok = hasFiveAt(b, nx, ny, c);
+        b[ny][nx] = EMPTY;
+        if (ok) return [nx, ny];
+      }
+    }
+    return null;
+  }
+
+  // 静态局面评估（从 toMove 视角）：只统计每条连子起点，避免同一形状被重复累加
+  function sideBoardScore(b, c) {
+    let s = 0;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      if (b[y][x] !== c) continue;
+      for (let d = 0; d < 4; d++) {
+        const dx = DIRS[d][0], dy = DIRS[d][1];
+        if (inb(x - dx, y - dy) && b[y - dy][x - dx] === c) continue;
+        s += TAB_V[dirCode(b, x, y, c, d)];
+      }
+    }
+    return s;
+  }
+  function staticEval(b, toMove) {
+    const opp = other(toMove);
+    return sideBoardScore(b, toMove) - sideBoardScore(b, opp) * 1.12;
+  }
+
+  // 连续冲四杀棋求解（VCF）：进攻方每一步都必须做成冲四，防守方被迫堵唯一成五点
+  // 返回从进攻方下一步开始的落子序列 [ [x,y], [bx,by], ... ] 或 null
+  function vcfFind(b, att, maxPly, budget) {
+    if (maxPly <= 0 || budget.nodes >= budget.maxNodes) return null;
+    const opp = other(att);
+    const fours = [];
+    for (const [x, y] of candidates(b)) {
+      const k = fourKind(b, x, y, att);
+      if (k) fours.push({ x, y, k, s: pointScoreAt(b, x, y, att) });
+    }
+    fours.sort((a, b2) => (b2.k - a.k) || (b2.s - a.s));
+    for (const m of fours) {
+      budget.nodes++;
+      if (budget.nodes > budget.maxNodes) return null;
+      b[m.y][m.x] = att;
+      let line = null;
+      if (m.k >= 2) {
+        // 直接五连必胜；双成五点仅在对手本轮无法一手成五时必胜（对手先落子，能成五就先赢了）
+        if (m.k === 3 || !firstWinCell(b, opp)) line = [[m.x, m.y]];
+      } else {
+        if (!firstWinCell(b, opp)) {
+          const bp = fourBlockPoint(b, m.x, m.y, att);
+          if (bp) {
+            b[bp[1]][bp[0]] = opp;
+            if (!hasFiveAt(b, bp[0], bp[1], opp) && !firstWinCell(b, opp)) {
+              if (maxPly > 2) {
+                const sub = vcfFind(b, att, maxPly - 2, budget);
+                if (sub) line = [[m.x, m.y], [bp[0], bp[1]]].concat(sub);
+              }
+            }
+            b[bp[1]][bp[0]] = EMPTY;
+          }
+        }
+      }
+      b[m.y][m.x] = EMPTY;
+      if (line) return line;
+    }
+    return null;
+  }
+
+  // ── alpha-beta 负极大值搜索（熟手浅层、高手深层迭代加深共用）──────────
+  const MATE = 10000000;
+  const ZOB = new Int32Array(N * N * 3);
+  (function initZob() {
+    let seed = 20261226;
+    for (let i = 0; i < ZOB.length; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+      ZOB[i] = seed;
+    }
+  })();
+
+  function orderMoves(b, color, cells, branch) {
+    const opp = other(color);
+    const scored = [];
+    for (let i = 0; i < cells.length; i++) {
+      const x = cells[i][0], y = cells[i][1];
+      const a = pointScoreAt(b, x, y, color);
+      const d = pointScoreAt(b, x, y, opp);
+      scored.push({ x, y, s: a + d * 0.9, atk: a });
+    }
+    scored.sort((p, q) => q.s - p.s);
+    const out = scored.slice(0, branch);
+    // 强制保留所有进攻冲四点，避免排序噪声漏掉杀棋
+    for (const m of scored) {
+      if (m.atk >= 9000 && !out.some(o => o.x === m.x && o.y === m.y)) out.push(m);
+    }
+    return out;
+  }
+
+  function negamax(b, depth, alpha, beta, color, lastX, lastY, ply, ctx, minDepth) {
+    ctx.nodes++;
+    if ((ctx.nodes & 1023) === 0 && Date.now() > ctx.deadline) ctx.aborted = true;
+    if (ctx.aborted) return 0;
+
+    if (lastX >= 0 && hasFiveAt(b, lastX, lastY, other(color))) return -MATE + ply * 100;
+    // 自己一手成五直接胜（最快杀法优先）
+    const myWin = firstWinCell(b, color);
+    if (myWin) return MATE - (ply + 1) * 100;
+
+    // 对手已有成五点：1 个则必须堵该点，≥2 个则己方无法一手全堵必败
+    const oppWins = winCells(b, other(color), 3);
+    let forcedCells = null;
+    if (oppWins.length >= 2) return -MATE + (ply + 2) * 100;
+    if (oppWins.length === 1) forcedCells = oppWins;
+
+    if (depth <= 0 && !forcedCells) {
+      if (depth <= minDepth) return staticEval(b, color);
+    }
+
+    // TT 查询（仅非强制单一分支节点）
+    let ttMove = null;
+    if (!forcedCells && ctx.tt.size < 150000) {
+      const e = ctx.tt.get(ctx.hash);
+      if (e && e.depth >= depth) {
+        if (e.flag === 0) return e.score;
+        if (e.flag === 1 && e.score >= beta) return e.score;
+        if (e.flag === 2 && e.score <= alpha) return e.score;
+        if (e.x >= 0) ttMove = [e.x, e.y];
+      }
+    }
+
+    let moves;
+    if (forcedCells) moves = [{ x: forcedCells[0][0], y: forcedCells[0][1], s: 1e9, atk: 0 }];
+    else {
+      const branch = depth >= 3 ? ctx.branchHi : depth >= 1 ? ctx.branchMid : 8;
+      moves = orderMoves(b, color, candidates(b), branch);
+      if (depth <= 0) {
+        // 静态搜索延伸：只延续冲四（含直接成五），避免在地平线上漏掉连续冲四
+        moves = moves.filter(m => m.atk >= 900000 || fourKind(b, m.x, m.y, color) > 0);
+        if (!moves.length) return staticEval(b, color);
+      }
+      if (ttMove) {
+        const idx = moves.findIndex(m => m.x === ttMove[0] && m.y === ttMove[1]);
+        if (idx > 0) { const mv = moves.splice(idx, 1)[0]; moves.unshift(mv); }
+      }
+    }
+
+    if (!moves.length) return staticEval(b, color);
+    const origAlpha = alpha;
+    let best = -Infinity, bestX = moves[0].x, bestY = moves[0].y;
+    for (let i = 0; i < moves.length; i++) {
+      const m = moves[i];
+      b[m.y][m.x] = color;
+      ctx.hash ^= ZOB[(m.y * N + m.x) * 3 + (color - 1)];
+      const val = -negamax(b, depth - 1, -beta, -alpha, other(color), m.x, m.y, ply + 1, ctx, minDepth);
+      ctx.hash ^= ZOB[(m.y * N + m.x) * 3 + (color - 1)];
+      b[m.y][m.x] = EMPTY;
+      if (ctx.aborted) return 0;
+      if (val > best) { best = val; bestX = m.x; bestY = m.y; }
+      if (val > alpha) alpha = val;
+      if (alpha >= beta) break;
+    }
+    if (!forcedCells && ctx.tt.size < 150000) {
+      const flag = best <= origAlpha ? 2 : (best >= beta ? 1 : 0);
+      ctx.tt.set(ctx.hash, { depth, score: best, flag, x: bestX, y: bestY });
+    }
+    return best;
+  }
+
+  // ── 三档大脑 ──────────────────────────────────────────────────────────
+  // 入门：只看基础连线分（不含组合加成），大噪声选点 + 概率性漏防，完全不做向前推演
+  function moveEasy(b, color) {
+    const opp = other(color);
+    const myW = firstWinCell(b, color);
+    if (myW && Math.random() < 0.88) return { x: myW[0], y: myW[1] };
+    const oppW = firstWinCell(b, opp);
+    if (oppW && Math.random() < 0.74) return { x: oppW[0], y: oppW[1] };
+
+    const cand = candidates(b);
+    // 12% 概率像新手一样随手贴在已有棋子旁边，不追求棋型
+    if (cand.length > 6 && Math.random() < 0.12) {
+      const near1 = [];
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        if (b[y][x] !== EMPTY) continue;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (inb(x + dx, y + dy) && b[y + dy][x + dx] !== EMPTY) { near1.push([x, y]); dy = 2; break; }
+        }
+      }
+      if (near1.length) { const p = near1[Math.floor(Math.random() * near1.length)]; return { x: p[0], y: p[1] }; }
+    }
+    const scored = cand.map(([x, y]) => {
+      const a0 = TAB_V[dirCode(b, x, y, color, 0)] + TAB_V[dirCode(b, x, y, color, 1)] + TAB_V[dirCode(b, x, y, color, 2)] + TAB_V[dirCode(b, x, y, color, 3)];
+      const d0 = TAB_V[dirCode(b, x, y, opp, 0)] + TAB_V[dirCode(b, x, y, opp, 1)] + TAB_V[dirCode(b, x, y, opp, 2)] + TAB_V[dirCode(b, x, y, opp, 3)];
+      // 新手重攻轻守，且评估粗糙
+      const crude = Math.min(a0, 30000) + Math.min(d0, 14000) * 0.55;
+      return { x, y, v: crude * (0.65 + Math.random() * 0.8) };
+    });
+    scored.sort((p, q) => q.v - p.v);
     return scored[0];
   }
+
+  // 熟手：浅层 alpha-beta（3 层、分支 8～10）+ 浅层 VCF（最多 3 次冲四）
+  function moveNormal(b, color) {
+    const opp = other(color);
+    const myW = firstWinCell(b, color);
+    if (myW) return { x: myW[0], y: myW[1] };
+    const startT = Date.now();
+    const vcf = vcfFind(b, color, 6, { nodes: 0, maxNodes: 450 });
+    if (vcf) return { x: vcf[0][0], y: vcf[0][1] };
+
+    const ctx = { nodes: 0, aborted: false, deadline: startT + 190, tt: new Map(), hash: 0, branchHi: 9, branchMid: 8 };
+    let best = null, bestScore = -Infinity;
+    const rootCand = orderMoves(b, color, candidates(b), 10).slice(0, 10);
+    for (const depth of [2, 3]) {
+      let iterBest = null, iterScore = -Infinity, alpha = -Infinity;
+      const iterResults = [];
+      for (const m of rootCand) {
+        if (depth === 3 && best) {
+          const hit = iterResults.find(r => r.x === m.x && r.y === m.y);
+          if (!hit) { /* root 顺序在第二轮重排 */ }
+        }
+        b[m.y][m.x] = color;
+        ctx.hash ^= ZOB[(m.y * N + m.x) * 3 + (color - 1)];
+        let val = -negamax(b, depth - 1, -Infinity, -alpha, opp, m.x, m.y, 1, ctx, -1);
+        ctx.hash ^= ZOB[(m.y * N + m.x) * 3 + (color - 1)];
+        b[m.y][m.x] = EMPTY;
+        if (ctx.aborted) break;
+        val += (14 - Math.abs(m.x - 7) - Math.abs(m.y - 7)) * 0.4;
+        // 非杀棋的静手加一点微噪声，熟手偶有择点偏差
+        if (val < MATE * 0.5 && val > -MATE * 0.5) val *= (0.97 + Math.random() * 0.06);
+        iterResults.push({ x: m.x, y: m.y, val });
+        if (val > iterScore) { iterScore = val; iterBest = { x: m.x, y: m.y }; }
+        if (val > alpha) alpha = val;
+      }
+      if (!ctx.aborted && iterBest) {
+        best = iterBest; bestScore = iterScore;
+        iterResults.sort((p, q) => q.val - p.val);
+        for (let i = 0; i < iterResults.length; i++) rootCand[i] = { x: iterResults[i].x, y: iterResults[i].y };
+      } else break;
+      if (Date.now() - startT > 150) break;
+    }
+    if (best) return best;
+    const fb = rootCand[0];
+    return { x: fb.x, y: fb.y };
+  }
+
+  // 高手：VCF 深算 + 对手 VCF 反先排雷 + 迭代加深深层 alpha-beta（时间预算内冲 5～6 层）
+  function moveHard(b, color, budgetMs = 850) {
+    const opp = other(color);
+    const startT = Date.now();
+    const deadline = startT + budgetMs;
+    const myW = firstWinCell(b, color);
+    if (myW) return { x: myW[0], y: myW[1] };
+    const oppW0 = firstWinCell(b, opp);
+    if (oppW0) {
+      // 对手已有单点成五：必须堵，但优先挑能同时反击的堵点（交给后面搜索精确挑堵点，先防对手长杀之外的局面）
+    }
+    const vcf = vcfFind(b, color, 16, { nodes: 0, maxNodes: 14000 });
+    if (vcf) return { x: vcf[0][0], y: vcf[0][1] };
+
+    // 对手当前是否已有连续冲四威胁（若对手轮到自己连冲能杀，则己方选点必须解杀）
+    const oppThreatBudget = { nodes: 0, maxNodes: 5000 };
+    const oppNowVcf = vcfFind(b, opp, 12, oppThreatBudget);
+
+    const rootScored = orderMoves(b, color, candidates(b), 16);
+    const rootMoves = rootScored.slice(0, 14).map(m => ({ x: m.x, y: m.y, prior: m.s, safe: 1 }));
+    for (const m of rootScored) {
+      if (m.atk >= 9000 && rootMoves.length < 18 && !rootMoves.some(r => r.x === m.x && r.y === m.y)) {
+        rootMoves.push({ x: m.x, y: m.y, prior: m.s, safe: 1 });
+      }
+    }
+
+    // 排雷：过滤掉会让对手形成连续冲四或立刻双杀的选点（若我们自己的这步能立刻形成双杀/成五则不受限）
+    for (const m of rootMoves) {
+      if (Date.now() > startT + budgetMs * 0.38) break;
+      b[m.y][m.x] = color;
+      const winNow = hasFiveAt(b, m.x, m.y, color);
+      const myWinsAfter = winCells(b, color, 2).length >= 2;
+      if (!winNow && !myWinsAfter) {
+        if (oppNowVcf) {
+          // 若对手原本就有 VCF，我们未解掉对手冲四链首步仍会被杀
+          const stillVcf = vcfFind(b, opp, 10, { nodes: 0, maxNodes: 1400 });
+          if (stillVcf) m.safe = 0;
+        }
+        if (m.safe) {
+          const oppV = vcfFind(b, opp, 8, { nodes: 0, maxNodes: 1000 });
+          if (oppV) m.safe = -1; // 送给对手一套新的连续冲四杀
+        }
+      }
+      b[m.y][m.x] = EMPTY;
+    }
+
+    const ctx = { nodes: 0, aborted: false, deadline, tt: new Map(), hash: 0, branchHi: 13, branchMid: 11 };
+    let best = null, bestVal = -Infinity;
+    const rootOrder = rootMoves.slice();
+    let completedAny = false;
+
+    for (let depth = 2; depth <= 6; depth++) {
+      if (Date.now() > deadline - 40 && completedAny) break;
+      ctx.deadline = depth >= 5 ? deadline : Math.min(deadline, Date.now() + Math.max(120, (deadline - Date.now()) * 0.55));
+      ctx.aborted = false;
+      ctx.tt.clear();
+      // 上一轮得分重排根节点顺序
+      let iterBest = null, iterBestScore = -Infinity, alpha = -Infinity;
+      const results = [];
+      // 安全层优先：safe=-1 的放最后且带大惩罚
+      const ordered = rootOrder.slice().sort((p, q) => (q.safe - p.safe) || (q.lastVal != null ? q.lastVal - p.lastVal : q.prior - p.prior));
+      for (const m of ordered) {
+        b[m.y][m.x] = color;
+        ctx.hash ^= ZOB[(m.y * N + m.x) * 3 + (color - 1)];
+        let val;
+        if (hasFiveAt(b, m.x, m.y, color)) val = MATE - 100;
+        else val = -negamax(b, depth - 1, -betaCap(m.safe, depth), -alpha, opp, m.x, m.y, 1, ctx, -4);
+        ctx.hash ^= ZOB[(m.y * N + m.x) * 3 + (color - 1)];
+        b[m.y][m.x] = EMPTY;
+        if (ctx.aborted) break;
+        if (m.safe === -1 && val > -MATE * 0.6) val -= 900000; // 非搜索可见的送给对手长杀，重罚
+        if (m.safe === 0 && oppNowVcf && val > -MATE * 0.5) val -= 200000;
+        results.push({ x: m.x, y: m.y, val });
+        m.lastVal = val;
+        if (val > iterBestScore) { iterBestScore = val; iterBest = { x: m.x, y: m.y }; }
+        if (val > alpha) alpha = val;
+      }
+      if (ctx.aborted) break;
+      if (iterBest) {
+        completedAny = true;
+        best = iterBest; bestVal = iterBestScore;
+        results.sort((p, q) => q.val - p.val);
+        rootOrder.sort((p, q) => {
+          const pv = results.find(r => r.x === p.x && r.y === p.y).val;
+          const qv = results.find(r => r.x === q.x && r.y === q.y).val;
+          return qv - pv;
+        });
+      }
+      if (bestVal >= MATE * 0.8) break; // 已找到必杀线
+    }
+    if (best) return best;
+    rootMoves.sort((p, q) => (q.safe - p.safe) || (q.prior - p.prior));
+    const rf = rootMoves[0] || { x: 7, y: 7 };
+    return { x: rf.x, y: rf.y };
+  }
+  function betaCap(safe, depth) {
+    return safe === -1 ? MATE * 0.9 : Infinity;
+  }
+
+  function bestMove(b, color, diffOverride, budgetMs) {
+    const diff = diffOverride || difficulty;
+    if (diff === "easy") return moveEasy(b, color);
+    if (diff === "hard") return moveHard(b, color, budgetMs || 850);
+    return moveNormal(b, color);
+  }
+
   function scheduleAi() {
     if (mode !== "ai" || gameOver || turn !== aiSide) return;
     aiThinking = true; refreshUI();
@@ -878,7 +1306,7 @@
       if (mode !== "ai" || gameOver || turn !== aiSide) { refreshUI(); return; }
       const m = bestMove(board, aiSide);
       place(m.x, m.y, aiSide, false);
-    }, 240 + Math.floor(Math.random() * 160));
+    }, difficulty === "hard" ? 220 + Math.floor(Math.random() * 140) : 260 + Math.floor(Math.random() * 160));
   }
 
   // ── Supabase Realtime 客户端 ────────────────────────────────────────
@@ -1466,6 +1894,7 @@
       '<div class="set-row"><span class="lbl">我的执子</span><div class="seg" id="setSide">' +
         '<button class="' + (aiSide === WHITE ? "active" : "") + '" data-s="white">执黑先手</button>' +
         '<button class="' + (aiSide === BLACK ? "active" : "") + '" data-s="black">执白后手</button></div></div>' +
+      '<div class="mini-tip" style="margin-bottom:4px">' + (difficulty === "easy" ? "入门：随手性较强、偶尔会漏防冲四，适合热身练手。" : difficulty === "normal" ? "熟手：会算两三步、能抓常见双三与短连冲四，偶有择点偏差。" : "高手：多层搜索 + 连续冲四深算与防杀，会抓你两三步后的破绽。") + '</div>' +
       '<div class="mini-tip">' + (mode === "ai" ? "切换执子颜色会立即开始新一局。" : "回到人机模式后生效。") + '</div>' +
       '</div>' +
       '<div class="set-sec">' +
@@ -1584,6 +2013,7 @@
   };
 
   wrSeries = [estimateBlackWR(board)];
+  window.__wuziAI = { bestMove: (b, c, diff, ms) => bestMove(b, c, diff, ms), pointScoreAt, fourKind, vcfFind, winCells, hasFiveAt, BLACK, WHITE, EMPTY };
   if (window.StgAuth) {
     applyAccountName();
     window.StgAuth.onChange(() => applyAccountName());
