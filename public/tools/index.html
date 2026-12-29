@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>器用集 · 工具入口</title>
+<style>
+  :root {
+    --bg: #f3eee4;
+    --card: #faf7f0;
+    --ink: #2a2520;
+    --ink-soft: #6b6257;
+    --line: rgba(42, 37, 32, .13);
+    --seal: #b5382b;
+    --green: #3d7a52;
+    --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    --sans: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+  body { position: relative; display: flex; flex-direction: column; align-items: center; padding: 44px 22px 40px; overflow-x: hidden; }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .watermark { position: fixed; right: -2vw; bottom: -9vw; font-family: var(--serif); font-size: 38vw; line-height: 1; color: rgba(42,37,32,.032); pointer-events: none; user-select: none; }
+  .wrap { width: 100%; max-width: 980px; position: relative; z-index: 1; }
+  .hero { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-bottom: 24px; border-bottom: 1px solid var(--line); margin-bottom: 20px; flex-wrap: wrap; }
+  .brand-line { display: flex; align-items: center; gap: 16px; }
+  h1 { font-family: var(--serif); font-size: 40px; font-weight: 700; letter-spacing: .14em; }
+  .seal { width: 40px; height: 40px; border-radius: 6px; background: var(--seal); color: #fff7ed; font-family: var(--serif); font-size: 23px; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 2px rgba(255,247,237,.35); transform: rotate(-4deg); flex-shrink: 0; }
+  .sub { margin-top: 8px; color: var(--ink-soft); font-size: 13.5px; letter-spacing: .08em; }
+
+  .note-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 22px; }
+  .note-left { display: flex; align-items: center; gap: 12px; }
+  .note-av { width: 36px; height: 36px; border-radius: 50%; background: rgba(61,122,82,.12); color: var(--green); font-family: var(--serif); font-size: 17px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .note-title { font-size: 14px; font-weight: 700; }
+  .note-desc { font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+  .btn { border: 1px solid rgba(42,37,32,.2); background: #fffdf8; color: var(--ink); border-radius: 8px; padding: 8px 15px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+  .btn:hover { background: #f2ebdd; }
+  .btn-sm { padding: 6px 11px; font-size: 12px; }
+  .bar-meta { display: flex; justify-content: flex-end; margin-bottom: 14px; font-size: 12px; color: var(--ink-soft); letter-spacing: .06em; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 22px; }
+  .card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; text-decoration: none; color: inherit; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; box-shadow: 0 2px 10px rgba(60, 44, 24, .04); }
+  .card:hover { transform: translateY(-4px); border-color: rgba(181,56,43,.38); box-shadow: 0 14px 32px rgba(60, 44, 24, .11); }
+  .card-art { height: 180px; position: relative; overflow: hidden; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+  .card-art svg { width: 100%; height: 100%; display: block; transition: transform .35s ease; }
+  .card:hover .card-art svg { transform: scale(1.04); }
+  .card-body { padding: 18px 22px 20px; display: flex; flex-direction: column; gap: 9px; flex: 1; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .card-title { font-family: var(--serif); font-size: 23px; font-weight: 700; letter-spacing: .08em; display: flex; align-items: center; gap: 9px; }
+  .mini-seal { font-size: 12px; font-family: var(--serif); color: var(--seal); border: 1px solid rgba(181,56,43,.45); padding: 2px 5px; border-radius: 3px; letter-spacing: .05em; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .tag { font-size: 11px; color: var(--ink-soft); background: rgba(42,37,32,.06); border-radius: 4px; padding: 3px 8px; letter-spacing: .03em; white-space: nowrap; }
+  .tag.live { color: var(--green); background: rgba(61,122,82,.1); }
+  .desc { color: var(--ink-soft); font-size: 13px; line-height: 1.65; }
+  .go { margin-top: auto; padding-top: 6px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--seal); font-weight: 600; letter-spacing: .06em; }
+  .go-arrow { transition: transform .2s ease; }
+  .card:hover .go-arrow { transform: translateX(5px); }
+  .foot { margin-top: 30px; text-align: center; color: rgba(107,98,87,.75); font-size: 12px; letter-spacing: .08em; }
+  @media (max-width: 680px) {
+    body { padding: 28px 15px 32px; }
+    .hero { padding-bottom: 18px; margin-bottom: 14px; }
+    h1 { font-size: 31px; }
+    .grid { grid-template-columns: 1fr; gap: 16px; }
+    .card-art { height: 164px; }
+  }
+</style>
+</head>
+<body>
+<div class="watermark">器</div>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <div class="brand-line">
+        <h1>器用集</h1>
+        <span class="seal">器</span>
+      </div>
+      <div class="sub">顺手的器物 · 凭链接直达</div>
+    </div>
+  </header>
+
+  <section class="note-bar">
+    <div class="note-left">
+      <div class="note-av">器</div>
+      <div>
+        <div class="note-title">小工具集合，打开即用</div>
+        <div class="note-desc">全部在浏览器本地运行，文件不会上传</div>
+      </div>
+    </div>
+    <div>
+      <a class="btn btn-sm" href="/stgblog/games/">游艺集 · 游戏 ↗</a>
+    </div>
+  </section>
+  <div class="bar-meta" id="countPill"></div>
+
+  <main class="grid" id="toolGrid"></main>
+  <div class="foot">隐藏入口 · 不收录于主站导航</div>
+</div>
+
+<script>
+(() => {
+  const ART_WATERMARK = `
+    <svg viewBox="0 0 420 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="420" height="180" fill="#ece6d8"/>
+      <circle cx="72" cy="30" r="76" fill="rgba(181,56,43,.05)"/>
+      <g transform="translate(44,18) rotate(-4 122 74)">
+        <rect x="0" y="0" width="244" height="148" rx="10" fill="#fffdf8" stroke="#3a3228" stroke-width="2.5"/>
+        <clipPath id="twmClip"><rect x="8" y="8" width="228" height="132" rx="6"/></clipPath>
+        <g clip-path="url(#twmClip)">
+          <rect x="8" y="8" width="228" height="132" fill="#cfe0ea"/>
+          <circle cx="186" cy="42" r="15" fill="#f6d77a"/>
+          <rect x="8" y="72" width="228" height="68" fill="#9fb98a"/>
+          <path d="M8 112 L72 66 L122 102 L170 58 L236 110 L236 140 L8 140 Z" fill="#6f8f6a"/>
+          <path d="M8 128 Q82 106 162 124 T236 120 L236 140 L8 140 Z" fill="#4f7350"/>
+          <text x="228" y="131" text-anchor="end" font-size="6.5" fill="rgba(255,255,255,.88)" font-family="monospace">© stgblog</text>
+        </g>
+      </g>
+      <g transform="translate(262,72)">
+        <circle cx="46" cy="46" r="47" fill="#1f2a24" stroke="#3a3228" stroke-width="3"/>
+        <clipPath id="twmLens"><circle cx="46" cy="46" r="43.5"/></clipPath>
+        <g clip-path="url(#twmLens)">
+          <rect x="2" y="2" width="88" height="32" fill="#cfe0ea"/>
+          <rect x="2" y="34" width="88" height="12" fill="#9fb98a"/>
+          <rect x="2" y="46" width="88" height="44" fill="#6f8f6a"/>
+          <rect x="2" y="46" width="20" height="8" fill="#4f7350"/>
+          <rect x="22" y="54" width="20" height="8" fill="#5a7d58"/>
+          <rect x="42" y="46" width="18" height="8" fill="#4f7350"/>
+          <rect x="60" y="54" width="30" height="8" fill="#5a7d58"/>
+          <rect x="2" y="62" width="36" height="8" fill="#5a7d58"/>
+          <rect x="38" y="70" width="52" height="20" fill="#4f7350"/>
+          <text x="46" y="53" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#fffdf8" font-family="monospace">© stgblog</text>
+          <g stroke="rgba(255,255,255,.16)" stroke-width=".6">
+            <path d="M2 34H90M2 46H90M2 54H90M2 62H90M2 70H90M2 78H90M2 86H90"/>
+            <path d="M14 2V90M26 2V90M38 2V90M50 2V90M62 2V90M74 2V90M86 2V90"/>
+          </g>
+        </g>
+        <path d="M82 82 L108 108" stroke="#3a3228" stroke-width="7" stroke-linecap="round"/>
+        <path d="M84 84 L106 106" stroke="#b5382b" stroke-width="3.4" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(42,126)">
+        <rect width="36" height="36" rx="6" fill="#b5382b" transform="rotate(-5)"/>
+        <text x="18" y="25" text-anchor="middle" font-size="21" fill="#fff7ed" font-family="Songti SC, SimSun, serif">印</text>
+      </g>
+    </svg>`;
+
+  // 后续新增工具时，只需向此数组追加一项
+  const TOOLS = [
+    { id: "watermark", name: "无损图片水印", seal: "印", url: "/stgblog/tools/watermark/", tags: ["图片处理", "像素微水印"], desc: "把文字以像素级微水印嵌入图片，可调文字、数量与落点，自动避开画面细节；PNG 无损导出，放大即可查验。", art: ART_WATERMARK }
+  ];
+
+  const grid = document.getElementById("toolGrid");
+  document.getElementById("countPill").textContent = "共 " + TOOLS.length + " 件工具";
+  grid.innerHTML = TOOLS.map(t => `
+    <a class="card" href="${t.url}">
+      <div class="card-art">${t.art}</div>
+      <div class="card-body">
+        <div class="card-head">
+          <div class="card-title">${t.name}<span class="mini-seal">${t.seal}</span></div>
+          <div class="tags"><span class="tag live">可用</span>${t.tags.map(x => `<span class="tag">${x}</span>`).join("")}</div>
+        </div>
+        <div class="desc">${t.desc}</div>
+        <div class="go"><span>打开工具</span><span class="go-arrow">→</span></div>
+      </div>
+    </a>
+  `).join("");
+})();
+</script>
+</body>
+</html>

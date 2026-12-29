@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>无损图片水印 · 器用集</title>
+<style>
+  :root {
+    --bg: #f3eee4;
+    --card: #faf7f0;
+    --ink: #2a2520;
+    --ink-soft: #6b6257;
+    --line: rgba(42, 37, 32, .13);
+    --seal: #b5382b;
+    --green: #3d7a52;
+    --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    --sans: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  html, body { min-height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+  body { position: relative; overflow-x: hidden; padding: 0 0 34px; }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .05; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .page { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 22px 22px 0; }
+
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding-bottom: 15px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+  .top-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .back { font-size: 13px; color: var(--ink-soft); text-decoration: none; letter-spacing: .04em; }
+  .back:hover { color: var(--seal); }
+  .topbar h1 { font-family: var(--serif); font-size: 24px; letter-spacing: .12em; font-weight: 700; }
+  .seal-mini { width: 26px; height: 26px; border-radius: 5px; background: var(--seal); color: #fff7ed; font-family: var(--serif); font-size: 15px; display: inline-flex; align-items: center; justify-content: center; transform: rotate(-4deg); box-shadow: inset 0 0 0 1.5px rgba(255,247,237,.35); }
+  .privacy { font-size: 12px; color: var(--green); background: rgba(61,122,82,.1); padding: 5px 11px; border-radius: 20px; letter-spacing: .04em; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 344px; gap: 18px; align-items: start; }
+
+  .stage { position: relative; background: #e8e2d5; border: 1px solid var(--line); border-radius: 14px; padding: 14px; min-height: 380px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(60, 44, 24, .04); transition: box-shadow .15s, border-color .15s; }
+  .stage.drag { border-color: var(--seal); box-shadow: 0 0 0 3px rgba(181,56,43,.15); }
+  .dropzone { width: 100%; min-height: 348px; border: 1.5px dashed rgba(42,37,32,.28); border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 34px 18px; text-align: center; cursor: pointer; transition: background .15s; }
+  .dropzone:hover { background: rgba(255,253,248,.5); }
+  .dz-icon { width: 56px; height: 56px; border-radius: 14px; background: rgba(181,56,43,.09); color: var(--seal); display: flex; align-items: center; justify-content: center; }
+  .dz-title { font-size: 15px; font-weight: 700; }
+  .dz-sub { font-size: 12.5px; color: var(--ink-soft); line-height: 1.6; }
+  .dz-actions { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; justify-content: center; }
+
+  .btn { border: 1px solid rgba(42,37,32,.2); background: #fffdf8; color: var(--ink); border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+  .btn:hover { background: #f2ebdd; }
+  .btn-primary { border: 1px solid var(--seal); background: var(--seal); color: #fff8ef; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; }
+  .btn-primary:hover { background: #9e2f23; }
+  .btn-lg { padding: 10px 18px; font-size: 14px; }
+
+  .canvas-holder { position: relative; line-height: 0; border-radius: 8px; overflow: hidden; box-shadow: 0 10px 28px rgba(40,30,15,.22); background-color: #e8e3d8; background-image: linear-gradient(45deg, #d9d4c8 25%, transparent 25%), linear-gradient(-45deg, #d9d4c8 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #d9d4c8 75%), linear-gradient(-45deg, transparent 75%, #d9d4c8 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0; }
+  #view { display: block; cursor: crosshair; touch-action: none; max-width: 100%; }
+  .hold-btn { position: absolute; right: 8px; bottom: 8px; border: none; background: rgba(28,24,18,.62); color: #fff7e8; font-size: 11.5px; padding: 5px 10px; border-radius: 6px; cursor: pointer; user-select: none; touch-action: none; }
+  .hold-btn.on, .hold-btn:hover { background: rgba(181,56,43,.88); }
+
+  .loupe-row { margin-top: 14px; display: flex; gap: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; align-items: center; flex-wrap: wrap; }
+  .loupe-box { position: relative; flex: 0 0 auto; width: 336px; max-width: 100%; border-radius: 10px; overflow: hidden; border: 1px solid rgba(42,37,32,.18); background: #e7e2d6; line-height: 0; }
+  #loupe { display: block; width: 100%; height: auto; }
+  .loupe-tag { position: absolute; left: 8px; top: 8px; font-size: 11px; line-height: 1; color: #fff7e8; background: rgba(28,24,18,.62); padding: 5px 8px; border-radius: 5px; letter-spacing: .03em; pointer-events: none; }
+  .zoom-seg { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 2px; background: rgba(28,24,18,.62); border-radius: 6px; padding: 2px; }
+  .zoom-seg button { border: none; background: transparent; color: rgba(255,247,232,.78); font-size: 11px; padding: 4px 7px; border-radius: 4px; cursor: pointer; line-height: 1; }
+  .zoom-seg button.on { background: var(--seal); color: #fff7ed; }
+  .loupe-side { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 9px; }
+  .file-meta { font-size: 12.5px; color: var(--ink-soft); word-break: break-all; line-height: 1.5; }
+  .export-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .stat-line { font-size: 12px; color: var(--ink-soft); line-height: 1.5; }
+  .hint { font-size: 11.5px; color: rgba(107,98,87,.85); line-height: 1.55; }
+
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 16px 14px; box-shadow: 0 2px 10px rgba(60, 44, 24, .04); position: sticky; top: 14px; transition: opacity .2s; }
+  .panel.locked { opacity: .5; pointer-events: none; }
+  .panel-note { font-size: 12.5px; color: var(--seal); background: rgba(181,56,43,.07); border: 1px solid rgba(181,56,43,.18); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; text-align: center; }
+  .field { margin-bottom: 14px; }
+  .lab { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; color: var(--ink-soft); margin-bottom: 7px; letter-spacing: .02em; }
+  .lab .val { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 12px; }
+  .txt { width: 100%; border: 1px solid var(--line); background: #fffdf8; border-radius: 8px; padding: 9px 11px; font-size: 13.5px; color: var(--ink); outline: none; font-family: inherit; }
+  .txt:focus { border-color: rgba(181,56,43,.55); box-shadow: 0 0 0 3px rgba(181,56,43,.1); }
+  .rng { width: 100%; accent-color: var(--seal); height: 22px; cursor: pointer; }
+  .row-inline { display: flex; align-items: center; gap: 8px; }
+  .row-inline .rng { flex: 1; }
+  .mini-btn { border: 1px solid var(--line); background: #fffdf8; color: var(--ink-soft); border-radius: 6px; padding: 4px 9px; font-size: 11.5px; cursor: pointer; white-space: nowrap; }
+  .mini-btn:hover { color: var(--seal); border-color: rgba(181,56,43,.4); }
+  .seg { display: flex; gap: 5px; }
+  .seg button { flex: 1; border: 1px solid var(--line); background: #fffdf8; color: var(--ink); border-radius: 7px; padding: 7px 4px; font-size: 12.5px; cursor: pointer; transition: background .12s, border-color .12s, color .12s; }
+  .seg button:hover { border-color: rgba(42,37,32,.3); }
+  .seg button.on { background: var(--ink); color: #fffdf8; border-color: var(--ink); font-weight: 600; }
+  .anchors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 8px; }
+  .anchors button { border: 1px solid var(--line); background: #fffdf8; color: var(--ink-soft); border-radius: 7px; height: 32px; font-size: 12px; cursor: pointer; transition: all .12s; }
+  .anchors button:hover { border-color: rgba(181,56,43,.4); color: var(--seal); }
+  .anchors button.on { background: rgba(181,56,43,.1); border-color: var(--seal); color: var(--seal); font-weight: 700; box-shadow: inset 0 0 0 1px rgba(181,56,43,.25); }
+  .mode-hint { font-size: 11.5px; color: var(--ink-soft); line-height: 1.5; margin-top: 8px; }
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+  .switch-row b { display: block; font-size: 13px; font-weight: 600; color: var(--ink); }
+  .switch-row i { display: block; font-style: normal; font-size: 11.5px; color: var(--ink-soft); margin-top: 2px; line-height: 1.45; }
+  .switch-row input { display: none; }
+  .switch-row .sw { width: 38px; height: 22px; border-radius: 20px; background: #d9d2c3; position: relative; flex-shrink: 0; transition: background .15s; }
+  .switch-row .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .15s; }
+  .switch-row input:checked + .sw { background: var(--seal); }
+  .switch-row input:checked + .sw::after { transform: translateX(16px); }
+  .panel-foot { display: flex; gap: 8px; margin-top: 4px; }
+  .panel-foot .btn { flex: 1; justify-content: center; }
+
+  .foot { margin-top: 26px; text-align: center; color: rgba(107,98,87,.75); font-size: 12px; letter-spacing: .08em; }
+  .toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 14px); background: rgba(34,30,24,.92); color: #fff7e8; font-size: 13px; padding: 10px 18px; border-radius: 9px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 50; max-width: 88vw; text-align: center; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 940px) {
+    .layout { grid-template-columns: 1fr; }
+    .panel { position: static; }
+    .loupe-box { width: 100%; max-width: 420px; }
+  }
+  @media (max-width: 620px) {
+    .page { padding: 16px 12px 0; }
+    .topbar h1 { font-size: 20px; }
+    .stage { padding: 10px; min-height: 280px; }
+    .dropzone { min-height: 250px; padding: 24px 12px; }
+    .loupe-row { padding: 12px; gap: 12px; }
+    .loupe-side { min-width: 100%; }
+    .btn-lg { flex: 1; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="top-left">
+      <a class="back" href="/stgblog/tools/">← 器用集</a>
+      <h1>无损图片水印</h1>
+      <span class="seal-mini">印</span>
+    </div>
+    <div class="privacy">纯本地处理 · 图片不上传</div>
+  </header>
+
+  <main class="layout">
+    <section class="stage-col">
+      <div class="stage" id="stage">
+        <div class="dropzone" id="dropzone">
+          <div class="dz-icon">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 15l-5-5-6 6-3-3-4 4"/></svg>
+          </div>
+          <div class="dz-title">把图片拖到这里，或点击选择</div>
+          <div class="dz-sub">支持 JPG / PNG / WebP · 也可直接 Ctrl + V 粘贴截图<br>只在浏览器本地处理，不会上传到服务器</div>
+          <div class="dz-actions">
+            <button class="btn-primary" id="pickBtn" type="button">选择图片</button>
+            <button class="btn" id="demoBtn" type="button">用示例图试试</button>
+          </div>
+          <input type="file" id="fileInput" accept="image/*" hidden>
+        </div>
+        <div class="canvas-holder" id="canvasHolder" hidden>
+          <canvas id="view"></canvas>
+          <button class="hold-btn" id="holdBtn" type="button" title="按住查看原图">按住看原图</button>
+        </div>
+      </div>
+
+      <div class="loupe-row" id="loupeRow" hidden>
+        <div class="loupe-box">
+          <canvas id="loupe"></canvas>
+          <span class="loupe-tag" id="loupeTag">放大 6× · 首枚水印</span>
+          <div class="zoom-seg" id="zoomSeg">
+            <button data-zoom="6" class="on" type="button">6×</button>
+            <button data-zoom="8" type="button">8×</button>
+            <button data-zoom="12" type="button">12×</button>
+          </div>
+        </div>
+        <div class="loupe-side">
+          <div class="file-meta" id="fileMeta"></div>
+          <div class="export-actions">
+            <button class="btn-primary btn-lg" id="downloadBtn" type="button">导出 PNG（无损）</button>
+            <button class="btn" id="replaceBtn" type="button">更换图片</button>
+          </div>
+          <div class="stat-line" id="pixelStat"></div>
+          <div class="hint" id="loupeHint">在左侧图片上移动鼠标可放大检视水印像素；导出为 PNG，仅水印覆盖的像素被改动，其余像素原样保留。</div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel locked" id="panel">
+      <div class="panel-note" id="panelNote">先选择一张图片，再调整水印</div>
+
+      <div class="field">
+        <div class="lab"><span>水印文字</span><span class="val" id="textCount">8 字</span></div>
+        <input class="txt" id="wmText" type="text" maxlength="64" value="© stgblog" placeholder="例如 © 2026 张三" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="field">
+        <div class="lab"><span>数量</span><span class="val" id="countVal">1 枚</span></div>
+        <input class="rng" id="wmCount" type="range" min="1" max="40" step="1" value="1">
+      </div>
+
+      <div class="field">
+        <div class="lab"><span>位置</span><span class="val" id="posVal">右下</span></div>
+        <div class="seg seg-4" id="posModeSeg">
+          <button data-mode="grid" class="on" type="button">九宫格</button>
+          <button data-mode="tile" type="button">平铺</button>
+          <button data-mode="auto" type="button">自动</button>
+          <button data-mode="pick" type="button">点选</button>
+        </div>
+        <div class="anchors" id="anchors">
+          <button data-anchor="0,0" type="button">左上</button>
+          <button data-anchor="1,0" type="button">上</button>
+          <button data-anchor="2,0" type="button">右上</button>
+          <button data-anchor="0,1" type="button">左</button>
+          <button data-anchor="1,1" type="button">中</button>
+          <button data-anchor="2,1" type="button">右</button>
+          <button data-anchor="0,2" type="button">左下</button>
+          <button data-anchor="1,2" type="button">下</button>
+          <button data-anchor="2,2" class="on" type="button">右下</button>
+        </div>
+        <div class="mode-hint" id="modeHint"></div>
+      </div>
+
+      <div class="field">
+        <div class="lab"><span>字号</span><span class="val" id="sizeVal">自动 · 11px</span></div>
+        <div class="row-inline">
+          <input class="rng" id="fontSize" type="range" min="5" max="48" step="1" value="11">
+          <button class="mini-btn" id="sizeAuto" type="button">自动</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="lab"><span>不透明度</span><span class="val" id="opacityVal">45%</span></div>
+        <input class="rng" id="opacity" type="range" min="15" max="95" step="1" value="45">
+      </div>
+
+      <div class="field">
+        <div class="lab"><span>颜色</span><span class="val" id="colorVal">自动对比</span></div>
+        <div class="seg seg-3" id="colorSeg">
+          <button data-color="auto" class="on" type="button">自动</button>
+          <button data-color="light" type="button">浅色</button>
+          <button data-color="dark" type="button">深色</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="lab"><span>倾角</span><span class="val" id="angleVal">0°</span></div>
+        <input class="rng" id="angle" type="range" min="-45" max="45" step="1" value="0">
+      </div>
+
+      <div class="field">
+        <label class="switch-row">
+          <span>
+            <b>锐利像素</b>
+            <i>二值化字形边缘，放大后是干净的 1-bit 像素</i>
+          </span>
+          <input type="checkbox" id="sharp" checked>
+          <span class="sw"></span>
+        </label>
+      </div>
+
+      <div class="panel-foot">
+        <button class="btn" id="resetOpts" type="button">恢复默认</button>
+        <button class="btn" id="newImage" type="button">换一张</button>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="foot">图片只在浏览器本地处理 · 器用集隐藏入口</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const FONT_FAMILY = '"PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Hiragino Sans GB", sans-serif';
+  const ANCHOR_NAMES = {
+    "0,0": "左上", "1,0": "上", "2,0": "右上",
+    "0,1": "左", "1,1": "中", "2,1": "右",
+    "0,2": "左下", "1,2": "下", "2,2": "右下"
+  };
+  const LW = 336, LH = 216;
+
+  const state = {
+    source: null, name: "", w: 0, h: 0, fileSize: 0, isDemo: false,
+    text: "© stgblog", count: 1, posMode: "grid", anchor: [2, 2], pick: { u: 0.5, v: 0.5 },
+    fontSize: null, autoSize: 11, effFs: 11,
+    opacity: 45, colorMode: "auto", angle: 0, sharp: true,
+    marks: [], changed: 0, hover: null, zoom: 6, holding: false
+  };
+
+  const cv = $("view");
+  const ctx = cv.getContext("2d");
+  const meas = document.createElement("canvas").getContext("2d");
+  const loupeCv = $("loupe");
+  const loupeCtx = loupeCv.getContext("2d");
+  let DPR = 1;
+  function setupLoupe() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    loupeCv.width = Math.round(LW * DPR);
+    loupeCv.height = Math.round(LH * DPR);
+  }
+  setupLoupe();
+
+  // ── 文字测量与几何 ─────────────────────────────────────────────
+  function fontOf(fs) { return "600 " + fs + "px " + FONT_FAMILY; }
+  function measure(fs) {
+    meas.font = fontOf(fs);
+    return meas.measureText(state.text || " ").width;
+  }
+  function markDims(fs) {
+    const tw = measure(fs);
+    const pad = Math.max(2, Math.round(fs * 0.34));
+    return { mw: Math.ceil(tw + pad * 2), mh: Math.ceil(fs * 1.22 + pad * 2), tw, pad };
+  }
+  function rotBox(mw, mh, deg) {
+    const r = deg * Math.PI / 180, c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r));
+    return { w: mw * c + mh * s, h: mw * s + mh * c };
+  }
+  function clampCenter(x, y, bb) {
+    const hw = bb.w / 2, hh = bb.h / 2;
+    const minX = Math.min(hw + 1, state.w / 2), maxX = Math.max(state.w - hw - 1, state.w / 2);
+    const minY = Math.min(hh + 1, state.h / 2), maxY = Math.max(state.h - hh - 1, state.h / 2);
+    return { x: clamp(x, minX, maxX), y: clamp(y, minY, maxY) };
+  }
+
+  // ── 细节图与亮度图（积分图，用于自动避让与自动配色） ────────────
+  let mapW = 0, mapH = 0, iiDetail = null, iiLum = null;
+  function buildMaps() {
+    const GW = 192;
+    const GH = Math.max(1, Math.round(GW * state.h / state.w));
+    const mc = document.createElement("canvas");
+    mc.width = GW; mc.height = GH;
+    const mctx = mc.getContext("2d", { willReadFrequently: true });
+    mctx.drawImage(state.source, 0, 0, GW, GH);
+    const d = mctx.getImageData(0, 0, GW, GH).data;
+    const gray = new Float32Array(GW * GH);
+    for (let i = 0; i < GW * GH; i++) {
+      const a = d[i * 4 + 3] / 255;
+      const r = d[i * 4] * a + 255 * (1 - a), g = d[i * 4 + 1] * a + 255 * (1 - a), b = d[i * 4 + 2] * a + 255 * (1 - a);
+      gray[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+    }
+    const grad = new Float32Array(GW * GH);
+    for (let y = 0; y < GH; y++) {
+      for (let x = 0; x < GW; x++) {
+        const i = y * GW + x;
+        const xl = gray[y * GW + Math.max(0, x - 1)], xr = gray[y * GW + Math.min(GW - 1, x + 1)];
+        const yu = gray[Math.max(0, y - 1) * GW + x], yd = gray[Math.min(GH - 1, y + 1) * GW + x];
+        grad[i] = Math.abs(xr - xl) + Math.abs(yd - yu);
+      }
+    }
+    mapW = GW; mapH = GH;
+    iiDetail = integral(grad, GW, GH);
+    iiLum = integral(gray, GW, GH);
+  }
+  function integral(arr, GW, GH) {
+    const W1 = GW + 1;
+    const ii = new Float64Array(W1 * (GH + 1));
+    for (let y = 0; y < GH; y++) {
+      let row = 0;
+      for (let x = 0; x < GW; x++) {
+        row += arr[y * GW + x];
+        ii[(y + 1) * W1 + x + 1] = ii[y * W1 + x + 1] + row;
+      }
+    }
+    return ii;
+  }
+  function boxAvg(ii, cx, cy, rw, rh) {
+    if (!ii) return 0;
+    const x0 = (cx - rw / 2) / state.w * mapW, x1 = (cx + rw / 2) / state.w * mapW;
+    const y0 = (cy - rh / 2) / state.h * mapH, y1 = (cy + rh / 2) / state.h * mapH;
+    const xa = clamp(Math.floor(x0), 0, mapW), xb = clamp(Math.ceil(x1), 0, mapW);
+    const ya = clamp(Math.floor(y0), 0, mapH), yb = clamp(Math.ceil(y1), 0, mapH);
+    const area = Math.max(1, (xb - xa) * (yb - ya));
+    const W1 = mapW + 1;
+    const sum = ii[yb * W1 + xb] - ii[ya * W1 + xb] - ii[yb * W1 + xa] + ii[ya * W1 + xa];
+    return sum / area;
+  }
+  function detailScore(x, y, bb) { return boxAvg(iiDetail, x, y, bb.w, bb.h); }
+  function luminanceScore(x, y, bb) { return boxAvg(iiLum, x, y, bb.w, bb.h); }
+
+  // ── 落点算法 ───────────────────────────────────────────────────
+  function nudge(cx, cy, bb, rad) {
+    const base = clampCenter(cx, cy, bb);
+    let best = base, bestScore = detailScore(base.x, base.y, bb);
+    if (rad > 0) {
+      const offs = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]];
+      for (const [ox, oy] of offs) {
+        const p = clampCenter(cx + ox * rad, cy + oy * rad, bb);
+        const sc = detailScore(p.x, p.y, bb);
+        if (sc < bestScore) { best = p; bestScore = sc; }
+      }
+    }
+    return best;
+  }
+  function blockLayout(N, cellW, cellH, gap, availW, availH) {
+    let best = null;
+    for (let cols = 1; cols <= N; cols++) {
+      const rows = Math.ceil(N / cols);
+      const bw = cols * cellW - gap, bh = rows * cellH - gap;
+      if (bw > availW + 0.5 || bh > availH + 0.5) continue;
+      const score = Math.abs(Math.log((bw / bh) / (availW / availH)));
+      if (!best || score < best.score) best = { cols, rows, bw, bh, score };
+    }
+    if (!best) {
+      let cols = Math.round(Math.sqrt(N * (availW / availH) * (cellH / cellW)));
+      cols = clamp(cols, 1, N);
+      const rows = Math.ceil(N / cols);
+      best = { cols, rows, bw: cols * cellW - gap, bh: rows * cellH - gap };
+    }
+    return best;
+  }
+  function gridCenters(ax, ay, N, dims, bb, margin) {
+    const gap = Math.max(6, Math.round(dims.mh * 0.45));
+    const cellW = bb.w + gap, cellH = bb.h + gap;
+    const availW = Math.max(cellW, state.w - margin * 2);
+    const availH = Math.max(cellH, state.h - margin * 2);
+    const lay = blockLayout(N, cellW, cellH, gap, availW, availH);
+    let x0, y0;
+    if (ax === 0) x0 = margin; else if (ax === 2) x0 = state.w - margin - lay.bw; else x0 = (state.w - lay.bw) / 2;
+    if (ay === 0) y0 = margin; else if (ay === 2) y0 = state.h - margin - lay.bh; else y0 = (state.h - lay.bh) / 2;
+    x0 = clamp(x0, margin, Math.max(margin, state.w - margin - lay.bw));
+    y0 = clamp(y0, margin, Math.max(margin, state.h - margin - lay.bh));
+    const out = [];
+    for (let i = 0; i < N; i++) {
+      const r = Math.floor(i / lay.cols), c = i % lay.cols;
+      out.push(nudge(x0 + c * cellW + bb.w / 2, y0 + r * cellH + bb.h / 2, bb, Math.min(gap * 0.35, 7)));
+    }
+    return out;
+  }
+  function tileCenters(N, bb, margin) {
+    const iw = Math.max(1, state.w - margin * 2), ih = Math.max(1, state.h - margin * 2);
+    let cols = Math.round(Math.sqrt(N * iw / ih));
+    cols = clamp(cols, 1, N);
+    const fitCols = Math.max(1, Math.floor(iw / Math.max(1, bb.w + 4)));
+    cols = Math.min(cols, fitCols);
+    const rows = Math.ceil(N / cols);
+    const out = [];
+    let placed = 0;
+    for (let r = 0; r < rows && placed < N; r++) {
+      const inRow = Math.min(cols, N - placed);
+      for (let c = 0; c < inRow && placed < N; c++, placed++) {
+        const x = margin + (c + 0.5) * iw / inRow;
+        const y = margin + (r + 0.5) * ih / rows;
+        out.push(clampCenter(x, y, bb));
+      }
+    }
+    return out;
+  }
+  function autoCenters(N, bb, margin) {
+    const minX = margin + bb.w / 2, maxX = state.w - margin - bb.w / 2;
+    const minY = margin + bb.h / 2, maxY = state.h - margin - bb.h / 2;
+    if (maxX < minX || maxY < minY) {
+      const c = clampCenter(state.w / 2, state.h / 2, bb);
+      return Array.from({ length: N }, () => ({ x: c.x, y: c.y }));
+    }
+    const stepX = Math.max(10, bb.w * 0.55), stepY = Math.max(10, bb.h * 0.55);
+    const nx = clamp(Math.floor((maxX - minX) / stepX) + 1, 1, 56);
+    const ny = clamp(Math.floor((maxY - minY) / stepY) + 1, 1, 56);
+    const cands = [];
+    for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) {
+      const x = nx === 1 ? (minX + maxX) / 2 : minX + (maxX - minX) * ix / (nx - 1);
+      const y = ny === 1 ? (minY + maxY) / 2 : minY + (maxY - minY) * iy / (ny - 1);
+      cands.push({ x, y, s: detailScore(x, y, bb) });
+    }
+    cands.sort((a, b) => a.s - b.s);
+    const gap = Math.max(6, bb.h * 0.45);
+    const baseX = Math.max(bb.w + gap, state.w * 0.16);
+    const baseY = Math.max(bb.h + gap, state.h * 0.16);
+    let picked = [], mul = 1;
+    for (let attempt = 0; attempt < 7; attempt++) {
+      picked = [];
+      const needX = baseX * mul, needY = baseY * mul;
+      for (const c of cands) {
+        if (picked.length >= N) break;
+        let ok = true;
+        for (const p of picked) {
+          if (Math.abs(c.x - p.x) < needX && Math.abs(c.y - p.y) < needY) { ok = false; break; }
+        }
+        if (ok) picked.push(c);
+      }
+      if (picked.length >= N) break;
+      mul *= 0.72;
+    }
+    if (picked.length < N) {
+      for (const c of cands) { if (picked.length >= N) break; if (!picked.includes(c)) picked.push(c); }
+    }
+    return picked.slice(0, N).map(p => clampCenter(p.x, p.y, bb));
+  }
+  function pickCenters(u, v, N, dims, bb, margin) {
+    const gap = Math.max(6, Math.round(dims.mh * 0.45));
+    const cellW = bb.w + gap, cellH = bb.h + gap;
+    const availW = Math.max(cellW, state.w - margin * 2);
+    const availH = Math.max(cellH, state.h - margin * 2);
+    const lay = blockLayout(N, cellW, cellH, gap, availW, availH);
+    const x0 = clamp(u * state.w - lay.bw / 2, margin, Math.max(margin, state.w - margin - lay.bw));
+    const y0 = clamp(v * state.h - lay.bh / 2, margin, Math.max(margin, state.h - margin - lay.bh));
+    const out = [];
+    for (let i = 0; i < N; i++) {
+      const r = Math.floor(i / lay.cols), c = i % lay.cols;
+      out.push(nudge(x0 + c * cellW + bb.w / 2, y0 + r * cellH + bb.h / 2, bb, Math.min(gap * 0.35, 7)));
+    }
+    return out;
+  }
+
+  function computeMarks() {
+    state.marks = [];
+    state.changed = 0;
+    if (!state.source || !state.text) return;
+    const margin = Math.max(8, Math.round(Math.min(state.w, state.h) * 0.035));
+    let fs = state.fontSize == null ? state.autoSize : state.fontSize;
+    let dims = markDims(fs);
+    const maxW = Math.max(40, state.w - margin * 2);
+    while (dims.mw > maxW && fs > 5) { fs -= 1; dims = markDims(fs); }
+    state.effFs = fs;
+    const bb = rotBox(dims.mw, dims.mh, state.angle);
+    let centers;
+    if (state.posMode === "grid") centers = gridCenters(state.anchor[0], state.anchor[1], state.count, dims, bb, margin);
+    else if (state.posMode === "tile") centers = tileCenters(state.count, bb, margin);
+    else if (state.posMode === "auto") centers = autoCenters(state.count, bb, margin);
+    else centers = pickCenters(state.pick.u, state.pick.v, state.count, dims, bb, margin);
+    state.marks = centers;
+  }
+
+  // ── 水印绘制 ───────────────────────────────────────────────────
+  function makeMarkCanvas(m) {
+    const fs = state.effFs;
+    const dims = markDims(fs);
+    const bb = rotBox(dims.mw, dims.mh, state.angle);
+    const cw = Math.max(1, Math.ceil(bb.w)), ch = Math.max(1, Math.ceil(bb.h));
+    const tc = document.createElement("canvas");
+    tc.width = cw; tc.height = ch;
+    const g = tc.getContext("2d", { willReadFrequently: true });
+    g.translate(cw / 2, ch / 2);
+    g.rotate(state.angle * Math.PI / 180);
+    g.font = fontOf(fs);
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    let col;
+    if (state.colorMode === "light") col = "#ffffff";
+    else if (state.colorMode === "dark") col = "#141414";
+    else col = luminanceScore(m.x, m.y, bb) < 128 ? "#ffffff" : "#141414";
+    g.fillStyle = col;
+    g.fillText(state.text, 0, 0);
+    const id = g.getImageData(0, 0, cw, ch);
+    const d = id.data;
+    let px = 0;
+    if (state.sharp) {
+      for (let i = 3; i < d.length; i += 4) {
+        if (d[i] >= 100) { d[i] = 255; px++; } else d[i] = 0;
+      }
+      g.putImageData(id, 0, 0);
+    } else {
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 0) px++;
+    }
+    return { canvas: tc, w: cw, h: ch, pixels: px };
+  }
+  function drawMarks() {
+    if (!state.source) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, state.w, state.h);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(state.source, 0, 0, state.w, state.h);
+    if (state.holding) return;
+    let changed = 0;
+    for (const m of state.marks) {
+      const mk = makeMarkCanvas(m);
+      changed += mk.pixels;
+      ctx.save();
+      ctx.globalAlpha = state.opacity / 100;
+      ctx.drawImage(mk.canvas, Math.round(m.x - mk.w / 2), Math.round(m.y - mk.h / 2));
+      ctx.restore();
+    }
+    state.changed = changed;
+  }
+
+  // ── 放大检视镜 ─────────────────────────────────────────────────
+  function drawChecker(c, w, h, s) {
+    c.fillStyle = "#e7e2d6"; c.fillRect(0, 0, w, h);
+    c.fillStyle = "#d8d2c4";
+    for (let y = 0; y < h; y += s) for (let x = 0; x < w; x += s) {
+      if (((x / s) + (y / s)) % 2 === 0) c.fillRect(x, y, s, s);
+    }
+  }
+  function drawLoupe() {
+    if (!state.source) return;
+    const focus = state.hover || state.marks[0] || { x: state.w / 2, y: state.h / 2 };
+    const z = state.zoom;
+    const sw = LW / z, sh = LH / z;
+    let sx = Math.floor(clamp(focus.x - sw / 2, 0, Math.max(0, state.w - sw)));
+    let sy = Math.floor(clamp(focus.y - sh / 2, 0, Math.max(0, state.h - sh)));
+    loupeCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    loupeCtx.imageSmoothingEnabled = false;
+    drawChecker(loupeCtx, LW, LH, 8);
+    const srcW = Math.min(sw, state.w), srcH = Math.min(sh, state.h);
+    const dw = srcW * z, dh = srcH * z;
+    const dx = (LW - dw) / 2, dy = (LH - dh) / 2;
+    loupeCtx.drawImage(cv, sx, sy, srcW, srcH, dx, dy, dw, dh);
+    loupeCtx.strokeStyle = "rgba(128,128,128,.22)";
+    loupeCtx.lineWidth = 0.6;
+    loupeCtx.beginPath();
+    for (let x = dx % z; x < dx + dw; x += z) { loupeCtx.moveTo(x, dy); loupeCtx.lineTo(x, dy + dh); }
+    for (let y = dy % z; y < dy + dh; y += z) { loupeCtx.moveTo(dx, y); loupeCtx.lineTo(dx + dw, y); }
+    loupeCtx.stroke();
+  }
+  function updateLoupeTag() {
+    $("loupeTag").textContent = "放大 " + state.zoom + "× · " + (state.holding ? "原图" : state.hover ? "跟随鼠标" : "首枚水印");
+  }
+
+  // ── 渲染与界面同步 ─────────────────────────────────────────────
+  let raf = 0;
+  function scheduleRender() {
+    if (!state.source) { syncLabels(); return; }
+    if (raf) return;
+    raf = requestAnimationFrame(() => { raf = 0; renderAll(); });
+  }
+  function renderAll() {
+    if (!state.source) return;
+    computeMarks();
+    drawMarks();
+    syncLabels();
+    drawLoupe();
+    updateLoupeTag();
+  }
+  function syncLabels() {
+    $("textCount").textContent = (state.text || "").length + " 字";
+    $("countVal").textContent = state.count + " 枚";
+    const modeText = { grid: ANCHOR_NAMES[state.anchor.join(",")], tile: "均匀平铺", auto: "自动避让", pick: "自定义落点" }[state.posMode];
+    $("posVal").textContent = modeText;
+    const eff = state.effFs || state.autoSize;
+    $("sizeVal").textContent = (state.fontSize == null ? "自动 · " : "") + eff + "px";
+    $("opacityVal").textContent = state.opacity + "%";
+    $("colorVal").textContent = { auto: "自动对比", light: "浅色", dark: "深色" }[state.colorMode];
+    $("angleVal").textContent = (state.angle > 0 ? "+" : "") + state.angle + "°";
+    const hints = {
+      grid: "九宫格：第一枚贴近所选方位，多枚时向画面内侧整齐排开。",
+      tile: "平铺：在整张图上均匀分布 " + state.count + " 枚水印。",
+      auto: "自动：挑选画面最平坦、最不抢眼的 " + state.count + " 处落点。",
+      pick: "点选：在左侧图片上点击，水印落在点击处（多枚围绕该点排布）。"
+    };
+    $("modeHint").textContent = hints[state.posMode];
+    if (state.source) {
+      const total = state.w * state.h;
+      const pct = total ? state.changed / total * 100 : 0;
+      const p = pct < 0.01 ? pct.toFixed(4) : pct < 1 ? pct.toFixed(3) : pct.toFixed(2);
+      $("pixelStat").textContent = state.marks.length
+        ? "水印像素 " + p + "%（" + state.marks.length + " 枚）· 其余像素原样保留"
+        : "请填写水印文字";
+      $("fileMeta").textContent = state.name + " · " + state.w + " × " + state.h + (state.fileSize ? " · " + fmtBytes(state.fileSize) : "");
+    }
+  }
+  function syncControls() {
+    $("wmText").value = state.text;
+    $("wmCount").value = state.count;
+    $("opacity").value = state.opacity;
+    $("angle").value = state.angle;
+    $("sharp").checked = state.sharp;
+    $("fontSize").value = state.fontSize == null ? state.autoSize : state.fontSize;
+    document.querySelectorAll("#posModeSeg button").forEach(b => b.classList.toggle("on", b.dataset.mode === state.posMode));
+    document.querySelectorAll("#anchors button").forEach(b => b.classList.toggle("on", b.dataset.anchor === state.anchor[0] + "," + state.anchor[1]));
+    document.querySelectorAll("#colorSeg button").forEach(b => b.classList.toggle("on", b.dataset.color === state.colorMode));
+    $("anchors").style.display = state.posMode === "grid" ? "" : "none";
+    syncLabels();
+  }
+  function fmtBytes(n) {
+    if (!n) return "";
+    if (n < 1024) return n + " B";
+    if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+    return (n / 1048576).toFixed(2) + " MB";
+  }
+
+  // ── 画布尺寸适配 ───────────────────────────────────────────────
+  let lastStageW = 0;
+  function fitView() {
+    if (!state.source) return;
+    const stage = $("stage");
+    lastStageW = stage.clientWidth;
+    const cs = getComputedStyle(stage);
+    const availW = Math.max(120, stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+    const availH = Math.max(200, Math.min(window.innerHeight * 0.62, 640));
+    const scale = Math.min(availW / state.w, availH / state.h, 1);
+    cv.style.width = Math.max(1, Math.round(state.w * scale)) + "px";
+    cv.style.height = Math.max(1, Math.round(state.h * scale)) + "px";
+  }
+
+  // ── 载入图片 ───────────────────────────────────────────────────
+  function loadImage(src, meta) {
+    const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height;
+    if (!w || !h) { toast("无法读取这张图片"); return; }
+    if (w > 12000 || h > 12000 || w * h > 100000000) { toast("图片尺寸过大（上限约 12000 像素 / 1 亿像素）"); return; }
+    state.source = src;
+    state.w = w; state.h = h;
+    state.name = meta.name;
+    state.fileSize = meta.size || 0;
+    state.isDemo = !!meta.demo;
+    cv.width = w; cv.height = h;
+    state.autoSize = clamp(Math.round(Math.min(w, h) / 110), 7, 22);
+    state.fontSize = null;
+    state.pick = { u: 0.5, v: 0.5 };
+    state.hover = null;
+    buildMaps();
+    $("dropzone").hidden = true;
+    $("canvasHolder").hidden = false;
+    $("loupeRow").hidden = false;
+    $("panel").classList.remove("locked");
+    $("panelNote").hidden = true;
+    $("fontSize").value = state.autoSize;
+    fitView();
+    syncControls();
+    renderAll();
+  }
+  function isImageFile(file) {
+    if (!file) return false;
+    if (file.type && file.type.startsWith("image/")) return true;
+    return /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(file.name || "");
+  }
+  function handleFile(file) {
+    if (!file) return;
+    if (!isImageFile(file)) { toast("请选择图片文件（JPG / PNG / WebP 等）"); return; }
+    if (file.size > 60 * 1024 * 1024) { toast("图片文件过大（超过 60 MB）"); return; }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      loadImage(img, { name: file.name, size: file.size });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); toast("图片读取失败，换一张试试"); };
+    img.src = url;
+  }
+  function makeDemo() {
+    const c = document.createElement("canvas");
+    c.width = 1600; c.height = 1000;
+    const g = c.getContext("2d");
+    const sky = g.createLinearGradient(0, 0, 0, 640);
+    sky.addColorStop(0, "#a9cbe6"); sky.addColorStop(0.55, "#d7e6ef"); sky.addColorStop(1, "#f7ead0");
+    g.fillStyle = sky; g.fillRect(0, 0, 1600, 1000);
+    const sun = g.createRadialGradient(1230, 250, 10, 1230, 250, 190);
+    sun.addColorStop(0, "rgba(255,246,210,.98)"); sun.addColorStop(0.35, "rgba(255,228,160,.85)"); sun.addColorStop(1, "rgba(255,220,150,0)");
+    g.fillStyle = sun; g.beginPath(); g.arc(1230, 250, 190, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#fff6dc"; g.beginPath(); g.arc(1230, 250, 62, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "rgba(255,255,255,.72)";
+    for (const [x, y, s] of [[260, 190, 1.2], [640, 130, .9], [1010, 320, .7], [1480, 180, 1]]) {
+      g.beginPath();
+      g.ellipse(x, y, 110 * s, 26 * s, 0, 0, Math.PI * 2);
+      g.ellipse(x - 52 * s, y + 8 * s, 60 * s, 20 * s, 0, 0, Math.PI * 2);
+      g.ellipse(x + 58 * s, y + 10 * s, 70 * s, 22 * s, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    const mk = (pts, col) => {
+      g.fillStyle = col; g.beginPath(); g.moveTo(0, 1000);
+      pts.forEach(([x, y]) => g.lineTo(x, y));
+      g.lineTo(1600, 1000); g.closePath(); g.fill();
+    };
+    mk([[0, 620], [180, 470], [340, 560], [520, 420], [700, 570], [880, 480], [1060, 590], [1240, 460], [1420, 580], [1600, 500]], "#8aa6bd");
+    mk([[0, 690], [220, 560], [420, 660], [640, 540], [840, 670], [1080, 570], [1320, 680], [1600, 590]], "#6d8ea4");
+    const lake = g.createLinearGradient(0, 660, 0, 1000);
+    lake.addColorStop(0, "#b9d3dd"); lake.addColorStop(0.5, "#8fb6c4"); lake.addColorStop(1, "#6f9cab");
+    g.fillStyle = lake; g.fillRect(0, 690, 1600, 310);
+    g.fillStyle = "rgba(255,240,200,.5)";
+    for (let i = 0; i < 8; i++) g.fillRect(1170 - i * 8, 720 + i * 26, 120 + i * 16, 5);
+    g.fillStyle = "#547a55";
+    g.beginPath(); g.moveTo(0, 1000); g.lineTo(0, 860); g.quadraticCurveTo(280, 780, 560, 880); g.quadraticCurveTo(820, 960, 1080, 900); g.quadraticCurveTo(1360, 830, 1600, 910); g.lineTo(1600, 1000); g.closePath(); g.fill();
+    g.fillStyle = "#3f6243";
+    g.beginPath(); g.moveTo(0, 1000); g.lineTo(0, 950); g.quadraticCurveTo(380, 900, 760, 960); g.quadraticCurveTo(1150, 1010, 1600, 950); g.lineTo(1600, 1000); g.closePath(); g.fill();
+    g.strokeStyle = "rgba(60,70,80,.55)"; g.lineWidth = 3; g.lineCap = "round";
+    for (const [x, y, s] of [[420, 250, 1], [480, 290, .8], [860, 210, .9]]) {
+      g.beginPath(); g.moveTo(x - 14 * s, y); g.quadraticCurveTo(x - 6 * s, y - 9 * s, x, y); g.quadraticCurveTo(x + 6 * s, y - 9 * s, x + 14 * s, y); g.stroke();
+    }
+    loadImage(c, { name: "示例图", size: 0, demo: true });
+  }
+
+  // ── 交互事件 ───────────────────────────────────────────────────
+  function toImage(e) {
+    const r = cv.getBoundingClientRect();
+    const x = clamp((e.clientX - r.left) / r.width, 0, 1) * state.w;
+    const y = clamp((e.clientY - r.top) / r.height, 0, 1) * state.h;
+    return { x, y };
+  }
+  cv.addEventListener("pointermove", e => {
+    if (e.pointerType === "touch") return;
+    state.hover = toImage(e);
+    drawLoupe();
+    updateLoupeTag();
+  });
+  cv.addEventListener("pointerleave", e => {
+    if (e.pointerType === "touch") return;
+    state.hover = null;
+    drawLoupe();
+    updateLoupeTag();
+  });
+  cv.addEventListener("pointerdown", e => {
+    const p = toImage(e);
+    state.hover = p;
+    if (state.posMode === "pick") {
+      state.pick = { u: clamp(p.x / state.w, 0, 1), v: clamp(p.y / state.h, 0, 1) };
+      renderAll();
+    } else {
+      drawLoupe();
+      updateLoupeTag();
+    }
+  });
+
+  const holdBtn = $("holdBtn");
+  function setHold(on) {
+    if (state.holding === on) return;
+    state.holding = on;
+    holdBtn.classList.toggle("on", on);
+    drawMarks();
+    drawLoupe();
+    updateLoupeTag();
+  }
+  holdBtn.addEventListener("pointerdown", e => { e.preventDefault(); setHold(true); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(ev => holdBtn.addEventListener(ev, () => setHold(false)));
+
+  $("wmText").addEventListener("input", e => {
+    state.text = e.target.value;
+    scheduleRender();
+  });
+  $("wmCount").addEventListener("input", e => {
+    state.count = clamp(parseInt(e.target.value, 10) || 1, 1, 40);
+    scheduleRender();
+  });
+  $("posModeSeg").addEventListener("click", e => {
+    const b = e.target.closest("button[data-mode]");
+    if (!b) return;
+    state.posMode = b.dataset.mode;
+    document.querySelectorAll("#posModeSeg button").forEach(x => x.classList.toggle("on", x === b));
+    $("anchors").style.display = state.posMode === "grid" ? "" : "none";
+    scheduleRender();
+  });
+  $("anchors").addEventListener("click", e => {
+    const b = e.target.closest("button[data-anchor]");
+    if (!b) return;
+    const [x, y] = b.dataset.anchor.split(",").map(Number);
+    state.anchor = [x, y];
+    document.querySelectorAll("#anchors button").forEach(x2 => x2.classList.toggle("on", x2 === b));
+    scheduleRender();
+  });
+  $("fontSize").addEventListener("input", e => {
+    state.fontSize = clamp(parseInt(e.target.value, 10) || state.autoSize, 5, 48);
+    scheduleRender();
+  });
+  $("sizeAuto").addEventListener("click", () => {
+    state.fontSize = null;
+    $("fontSize").value = state.autoSize;
+    scheduleRender();
+  });
+  $("opacity").addEventListener("input", e => {
+    state.opacity = clamp(parseInt(e.target.value, 10) || 45, 15, 95);
+    scheduleRender();
+  });
+  $("colorSeg").addEventListener("click", e => {
+    const b = e.target.closest("button[data-color]");
+    if (!b) return;
+    state.colorMode = b.dataset.color;
+    document.querySelectorAll("#colorSeg button").forEach(x => x.classList.toggle("on", x === b));
+    scheduleRender();
+  });
+  $("angle").addEventListener("input", e => {
+    state.angle = clamp(parseInt(e.target.value, 10) || 0, -45, 45);
+    scheduleRender();
+  });
+  $("sharp").addEventListener("change", e => {
+    state.sharp = e.target.checked;
+    scheduleRender();
+  });
+  $("zoomSeg").addEventListener("click", e => {
+    const b = e.target.closest("button[data-zoom]");
+    if (!b) return;
+    state.zoom = parseInt(b.dataset.zoom, 10) || 6;
+    document.querySelectorAll("#zoomSeg button").forEach(x => x.classList.toggle("on", x === b));
+    drawLoupe();
+    updateLoupeTag();
+  });
+  $("resetOpts").addEventListener("click", () => {
+    state.text = "© stgblog"; state.count = 1; state.posMode = "grid"; state.anchor = [2, 2];
+    state.opacity = 45; state.colorMode = "auto"; state.angle = 0; state.sharp = true;
+    state.fontSize = null; state.pick = { u: 0.5, v: 0.5 };
+    syncControls();
+    renderAll();
+  });
+  function triggerPick() { $("fileInput").click(); }
+  $("pickBtn").addEventListener("click", e => { e.stopPropagation(); triggerPick(); });
+  $("demoBtn").addEventListener("click", e => { e.stopPropagation(); makeDemo(); });
+  $("replaceBtn").addEventListener("click", triggerPick);
+  $("newImage").addEventListener("click", triggerPick);
+  $("dropzone").addEventListener("click", e => {
+    if (e.target.closest("button")) return;
+    triggerPick();
+  });
+  $("fileInput").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (f) handleFile(f);
+  });
+
+  const stage = $("stage");
+  ["dragenter", "dragover"].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); stage.classList.add("drag"); }));
+  ["dragleave", "drop"].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); stage.classList.remove("drag"); }));
+  stage.addEventListener("drop", e => {
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) handleFile(f);
+  });
+  window.addEventListener("paste", e => {
+    const items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (const it of items) {
+      if (it.type && it.type.startsWith("image/")) {
+        const f = it.getAsFile();
+        if (f) { e.preventDefault(); handleFile(f); break; }
+      }
+    }
+  });
+
+  $("downloadBtn").addEventListener("click", () => {
+    if (!state.source) return;
+    if (!state.text) { toast("请先填写水印文字"); return; }
+    if (state.holding) setHold(false);
+    computeMarks();
+    drawMarks();
+    syncLabels();
+    const base = state.isDemo ? "示例图" : (state.name || "image").replace(/\.[^.]+$/, "");
+    cv.toBlob(blob => {
+      if (!blob) { toast("导出失败，请重试"); return; }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = base + "-水印.png";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      toast("已导出 PNG（无损）· " + fmtBytes(blob.size));
+    }, "image/png");
+  });
+
+  let toastT = 0;
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastT);
+    toastT = setTimeout(() => el.classList.remove("show"), 2400);
+  }
+
+  window.addEventListener("resize", () => {
+    fitView();
+    drawLoupe();
+  });
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      if (!state.source) return;
+      const w = stage.clientWidth;
+      if (w !== lastStageW) { fitView(); drawLoupe(); }
+    }).observe(stage);
+  }
+
+  syncControls();
+  window.__wm = { state, renderAll };
+})();
+</script>
+</body>
+</html>
