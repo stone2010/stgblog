@@ -171,7 +171,7 @@
             <button class="btn" id="replaceBtn" type="button">更换图片</button>
           </div>
           <div class="stat-line" id="pixelStat"></div>
-          <div class="hint" id="loupeHint">在左侧图片上移动鼠标可放大检视水印像素；导出为 PNG，仅水印覆盖的像素被改动，其余像素原样保留。</div>
+          <div class="hint" id="loupeHint">水印颜色取自原背景并只做极小偏移，正常观看几乎不可见，放大仔细看才能发现；导出为 PNG，仅水印像素被改动，其余像素原样保留。</div>
         </div>
       </div>
     </section>
@@ -220,17 +220,18 @@
       </div>
 
       <div class="field">
-        <div class="lab"><span>不透明度</span><span class="val" id="opacityVal">45%</span></div>
-        <input class="rng" id="opacity" type="range" min="15" max="95" step="1" value="45">
+        <div class="lab"><span>强度（与背景的色差）</span><span class="val" id="opacityVal">±20 色阶</span></div>
+        <input class="rng" id="opacity" type="range" min="10" max="100" step="1" value="45">
       </div>
 
       <div class="field">
-        <div class="lab"><span>颜色</span><span class="val" id="colorVal">自动对比</span></div>
+        <div class="lab"><span>显色方式</span><span class="val" id="colorVal">自适应背景</span></div>
         <div class="seg seg-3" id="colorSeg">
-          <button data-color="auto" class="on" type="button">自动</button>
-          <button data-color="light" type="button">浅色</button>
-          <button data-color="dark" type="button">深色</button>
+          <button data-color="auto" class="on" type="button">自适应</button>
+          <button data-color="light" type="button">提亮</button>
+          <button data-color="dark" type="button">压暗</button>
         </div>
+        <div class="mode-hint">不盖纯色字：只在原背景像素上做极小提亮或压暗，亮处压暗、暗处提亮，跨色块逐像素自适应。</div>
       </div>
 
       <div class="field">
@@ -513,8 +514,9 @@
     state.marks = centers;
   }
 
-  // ── 水印绘制 ───────────────────────────────────────────────────
-  function makeMarkCanvas(m) {
+  // ── 水印绘制（逐像素自适应背景的微对比水印） ──────────────────────
+  const MAX_DELTA = 44; // 100% 强度时相对原背景的明暗偏移（0–255 色阶）
+  function makeMask() {
     const fs = state.effFs;
     const dims = markDims(fs);
     const bb = rotBox(dims.mw, dims.mh, state.angle);
@@ -527,24 +529,15 @@
     g.font = fontOf(fs);
     g.textAlign = "center";
     g.textBaseline = "middle";
-    let col;
-    if (state.colorMode === "light") col = "#ffffff";
-    else if (state.colorMode === "dark") col = "#141414";
-    else col = luminanceScore(m.x, m.y, bb) < 128 ? "#ffffff" : "#141414";
-    g.fillStyle = col;
+    g.fillStyle = "#fff";
     g.fillText(state.text, 0, 0);
     const id = g.getImageData(0, 0, cw, ch);
     const d = id.data;
-    let px = 0;
     if (state.sharp) {
-      for (let i = 3; i < d.length; i += 4) {
-        if (d[i] >= 100) { d[i] = 255; px++; } else d[i] = 0;
-      }
+      for (let i = 3; i < d.length; i += 4) d[i] = d[i] >= 100 ? 255 : 0;
       g.putImageData(id, 0, 0);
-    } else {
-      for (let i = 3; i < d.length; i += 4) if (d[i] > 0) px++;
     }
-    return { canvas: tc, w: cw, h: ch, pixels: px };
+    return { mask: id, w: cw, h: ch };
   }
   function drawMarks() {
     if (!state.source) return;
@@ -553,14 +546,43 @@
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(state.source, 0, 0, state.w, state.h);
     if (state.holding) return;
+    const strength = (state.opacity / 100) * MAX_DELTA;
+    if (strength <= 0) { state.changed = 0; return; }
     let changed = 0;
     for (const m of state.marks) {
-      const mk = makeMarkCanvas(m);
-      changed += mk.pixels;
-      ctx.save();
-      ctx.globalAlpha = state.opacity / 100;
-      ctx.drawImage(mk.canvas, Math.round(m.x - mk.w / 2), Math.round(m.y - mk.h / 2));
-      ctx.restore();
+      const mk = makeMask();
+      const md = mk.mask.data;
+      const dx = Math.round(m.x - mk.w / 2), dy = Math.round(m.y - mk.h / 2);
+      const sx0 = Math.max(0, -dx), sy0 = Math.max(0, -dy);
+      const sx1 = Math.min(mk.w, state.w - dx), sy1 = Math.min(mk.h, state.h - dy);
+      if (sx1 <= sx0 || sy1 <= sy0) continue;
+      const rw = sx1 - sx0, rh = sy1 - sy0;
+      const region = ctx.getImageData(dx + sx0, dy + sy0, rw, rh);
+      const d = region.data;
+      for (let y = 0; y < rh; y++) {
+        const my = (y + sy0) * mk.w + sx0;
+        for (let x = 0; x < rw; x++) {
+          const ma = md[(my + x) * 4 + 3];
+          if (!ma) continue;
+          const i = (y * rw + x) * 4;
+          if (d[i + 3] === 0) continue;
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          const delta = strength * (ma / 255);
+          let dir;
+          if (state.colorMode === "light") dir = 1;
+          else if (state.colorMode === "dark") dir = -1;
+          else dir = (0.299 * r + 0.587 * g + 0.114 * b) < 128 ? 1 : -1;
+          const dd = dir * delta;
+          const nr = clamp(Math.round(r + dd), 0, 255);
+          const ng = clamp(Math.round(g + dd), 0, 255);
+          const nb = clamp(Math.round(b + dd), 0, 255);
+          if (nr !== r || ng !== g || nb !== b) {
+            d[i] = nr; d[i + 1] = ng; d[i + 2] = nb;
+            changed++;
+          }
+        }
+      }
+      ctx.putImageData(region, dx + sx0, dy + sy0);
     }
     state.changed = changed;
   }
@@ -620,8 +642,8 @@
     $("posVal").textContent = modeText;
     const eff = state.effFs || state.autoSize;
     $("sizeVal").textContent = (state.fontSize == null ? "自动 · " : "") + eff + "px";
-    $("opacityVal").textContent = state.opacity + "%";
-    $("colorVal").textContent = { auto: "自动对比", light: "浅色", dark: "深色" }[state.colorMode];
+    $("opacityVal").textContent = "±" + Math.round(state.opacity / 100 * MAX_DELTA) + " 色阶";
+    $("colorVal").textContent = { auto: "自适应背景", light: "提亮", dark: "压暗" }[state.colorMode];
     $("angleVal").textContent = (state.angle > 0 ? "+" : "") + state.angle + "°";
     const hints = {
       grid: "九宫格：第一枚贴近所选方位，多枚时向画面内侧整齐排开。",
